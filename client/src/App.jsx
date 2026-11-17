@@ -8,11 +8,16 @@ import PublicLayout from './components/layouts/PublicLayout';
 import DashboardLayout from './components/layouts/DashboardLayout';
 
 import HomePage from './pages/public/HomePage';
+import AboutPage from './pages/public/AboutPage';
 import SkillsPage from './pages/public/SkillsPage';
 import CategorySubSkillsPage from './pages/public/CategorySubSkillsPage';
 import SubSkillPerformancePage from './pages/public/SubSkillPerformancePage';
 import CompetitionsPage from './pages/public/CompetitionsPage';
 import GalleryPage from './pages/public/GalleryPage';
+import AcademicsPage from './pages/public/AcademicsPage';
+import ClassSelectionPage from './pages/public/ClassSelectionPage';
+import ClassStudentsPage from './pages/public/ClassStudentsPage';
+import StudentProfilePage from './pages/public/StudentProfilePage';
 import LoginPage from './pages/auth/LoginPage';
 
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -28,6 +33,7 @@ import AssessmentsPage from './pages/admin/AssessmentsPage';
 import CompetitionsAdminPage from './pages/admin/CompetitionsAdminPage';
 import GalleryAdminPage from './pages/admin/GalleryAdminPage';
 import ReportsPage from './pages/reports/ReportsPage';
+import AcademicsDashboardPage from './pages/academics/AcademicsDashboardPage';
 import AnnouncementsPage from './pages/admin/AnnouncementsPage';
 import SettingsPage from './pages/admin/SettingsPage';
 import { announcements as annApi } from './services';
@@ -86,6 +92,7 @@ function DashboardRoutes() {
           <Route path="users" element={<ProtectedRoute roles={ADMIN}><UsersPage /></ProtectedRoute>} />
           <Route path="classes" element={<ProtectedRoute roles={ADMIN}><ClassesPage /></ProtectedRoute>} />
           <Route path="academic" element={<ProtectedRoute roles={ADMIN}><AcademicPage /></ProtectedRoute>} />
+          <Route path="academics" element={<ProtectedRoute roles={TEACHERS}><AcademicsDashboardPage /></ProtectedRoute>} />
           <Route path="settings" element={<ProtectedRoute roles={ADMIN}><SettingsPage /></ProtectedRoute>} />
           <Route path="announcements" element={<ProtectedRoute roles={ADMIN}><AnnouncementsPage /></ProtectedRoute>} />
           <Route path="students" element={<ProtectedRoute roles={['admin', 'class_teacher']}><StudentsPage /></ProtectedRoute>} />
@@ -109,12 +116,20 @@ export default function App() {
         <Routes>
           <Route path="/" element={<RootRedirect />} />
           <Route path="/home" element={<PublicLayout><HomePage /></PublicLayout>} />
-          <Route path="/about" element={<PublicLayout><HomePage /></PublicLayout>} />
+          <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />
           <Route path="/skills" element={<SkillsPage />} />
           <Route path="/skills/:areaId" element={<CategorySubSkillsPage />} />
           <Route path="/skills/:areaId/:subSkillId" element={<SubSkillPerformancePage />} />
           <Route path="/competitions" element={<CompetitionsPage />} />
           <Route path="/gallery" element={<GalleryPage />} />
+          <Route path="/profile" element={<ClassSelectionPage />} />
+          <Route path="/profile/class/:classId" element={<ClassSelectionPage />} />
+          <Route path="/profile/class/:classId/students" element={<ClassStudentsPage />} />
+          <Route path="/profile/student/:studentId" element={<StudentProfilePage />} />
+          <Route path="/academics" element={<PublicLayout><AcademicsPage /></PublicLayout>} />
+          <Route path="/profile" element={<ClassSelectionPage />} />
+          <Route path="/profile/class/:classId" element={<ClassStudentsPage />} />
+          <Route path="/profile/student/:studentId" element={<StudentProfilePage />} />
           <Route path="/announcements" element={<AnnouncementsPublicPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/dashboard/*" element={<DashboardRoutes />} />

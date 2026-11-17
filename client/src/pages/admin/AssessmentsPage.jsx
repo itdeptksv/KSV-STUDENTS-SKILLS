@@ -8,6 +8,7 @@ import { PageLoader } from '../../components/common/Spinner';
 import Modal from '../../components/common/Modal';
 import Input from '../../components/common/Input';
 import Select from '../../components/common/Select';
+import StudentAvatar from '../../components/students/StudentAvatar';
 import { useForm } from 'react-hook-form';
 import { Plus, CheckCircle, XCircle, Eye, FileText, Image as ImageIcon, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -161,7 +162,9 @@ export default function AssessmentsPage() {
               <tbody className="divide-y divide-slate-100">
                 {data.map((a) => (
                   <tr key={a._id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium text-slate-800">{a.student?.name}</td>
+                    <td className="px-4 py-3 font-medium text-slate-800">
+                      <StudentAvatar student={a.student} size="sm" showName={true} />
+                    </td>
                     <td className="px-4 py-3 text-slate-600">{a.skillArea?.name}</td>
                     <td className="px-4 py-3 text-slate-600">{a.subSkill?.name}</td>
                     <td className="px-4 py-3">

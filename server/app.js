@@ -48,6 +48,7 @@ app.get('/api/v1/health', (req, res) => res.json({ success: true, message: 'KSV 
 app.use('/api/v1/auth', require('./routes/auth'));
 app.use('/api/v1/users', require('./routes/users'));
 app.use('/api/v1/academic', require('./routes/academic'));
+app.use('/api/v1/submissions', require('./routes/submissions'));
 app.use('/api/v1/classes', require('./routes/classes'));
 app.use('/api/v1/students', require('./routes/students'));
 app.use('/api/v1/skills', require('./routes/skills'));

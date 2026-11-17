@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GraduationCap, Menu, X, Bell, ChevronDown, LogOut, User, LayoutDashboard,
-  Users, BookOpen, Award, Image, FileText, Settings, School, ClipboardList, Database } from 'lucide-react';
+  Users, BookOpen, Award, Image, FileText, Settings, School, ClipboardList, Database, Upload } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -13,6 +13,7 @@ const navByRole = {
     { to: '/dashboard/classes', icon: School, label: 'Classes' },
     { to: '/dashboard/students', icon: Users, label: 'Students' },
     { to: '/dashboard/academic', icon: BookOpen, label: 'Academic Years' },
+    { to: '/dashboard/academics', icon: Upload, label: 'Academics' },
     { to: '/dashboard/skills', icon: Award, label: 'Skill Areas' },
     { to: '/dashboard/assessments', icon: ClipboardList, label: 'Assessments' },
     { to: '/dashboard/competitions', icon: Award, label: 'Competitions' },
@@ -29,6 +30,7 @@ const navByRole = {
     { to: '/dashboard/competitions', icon: Award, label: 'Competitions' },
     { to: '/dashboard/gallery', icon: Image, label: 'Gallery' },
     { to: '/dashboard/reports', icon: FileText, label: 'Reports' },
+    { to: '/dashboard/academics', icon: Upload, label: 'Academics' },
   ],
   skill_teacher: [
     { to: '/dashboard/view', icon: Database, label: 'Skills Teacher View Page' },
@@ -36,6 +38,7 @@ const navByRole = {
     { to: '/dashboard/assessments', icon: ClipboardList, label: 'Assessments' },
     { to: '/dashboard/competitions', icon: Award, label: 'Competitions' },
     { to: '/dashboard/gallery', icon: Image, label: 'Gallery' },
+    { to: '/dashboard/academics', icon: Upload, label: 'Academics' },
   ],
 };
 

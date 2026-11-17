@@ -1,10 +1,11 @@
-/**
- * localStore.js — Local-Only Storage Service for KSV Skill Sets.
+﻿/**
+ * localStore.js â€” Local-Only Storage Service for KSV Skill Sets.
  * Persists Skills Areas metadata, performance records, and supporting records in browser localStorage.
  * Works seamlessly without MongoDB or backend network connection.
  */
 
 import { SKILL_AREAS_CONFIG, ALL_SUB_SKILLS_CONFIG } from '../config/skillsTaxonomy';
+import { storeFile } from './indexedDb';
 
 const STORAGE_KEYS = {
   SKILL_AREAS: 'ksv_skill_areas',
@@ -19,6 +20,7 @@ const STORAGE_KEYS = {
   USERS: 'ksv_users',
   GALLERY_ALBUMS: 'ksv_gallery_albums',
   GALLERY_ITEMS: 'ksv_gallery_items',
+  SUBMISSIONS: 'ksv_submissions',
   COMPETITIONS: 'ksv_competitions',
   ANNOUNCEMENTS: 'ksv_announcements',
   CURRENT_USER: 'ksv_current_user',
@@ -34,7 +36,7 @@ export const isLocalMode = () => {
   return true; // Default to true for this local-development phase
 };
 
-// ── Seed Taxonomy: 12 Categories and Sub-Skills in Exact Specified Order ──────
+// â”€â”€ Seed Taxonomy: 12 Categories and Sub-Skills in Exact Specified Order â”€â”€â”€â”€â”€â”€
 const SEED_SKILL_AREAS = SKILL_AREAS_CONFIG.map(({ subSkills, ...area }) => ({
   ...area,
   isActive: true,
@@ -43,20 +45,20 @@ const SEED_SKILL_AREAS = SKILL_AREAS_CONFIG.map(({ subSkills, ...area }) => ({
 const SEED_SUB_SKILLS = ALL_SUB_SKILLS_CONFIG;
 
 const SEED_CLASSES = [
-  { _id: 'class_pkg', name: 'Pre-KG', shortName: 'PKG', classGroup: 'Pre-KG–2', order: 1, sections: [{ _id: 'sec_pkg_a', name: 'A' }] },
-  { _id: 'class_kg', name: 'KG', shortName: 'KG', classGroup: 'Pre-KG–2', order: 2, sections: [{ _id: 'sec_kg_a', name: 'A' }] },
-  { _id: 'class_1', name: 'Class 1', shortName: 'C1', classGroup: 'Pre-KG–2', order: 3, sections: [{ _id: 'sec_1_a', name: 'A' }] },
-  { _id: 'class_2', name: 'Class 2', shortName: 'C2', classGroup: 'Pre-KG–2', order: 4, sections: [{ _id: 'sec_2_a', name: 'A' }] },
-  { _id: 'class_3', name: 'Class 3', shortName: 'C3', classGroup: 'Classes 3–5', order: 5, sections: [{ _id: 'sec_3_a', name: 'A' }] },
-  { _id: 'class_4', name: 'Class 4', shortName: 'C4', classGroup: 'Classes 3–5', order: 6, sections: [{ _id: 'sec_4_a', name: 'A' }] },
-  { _id: 'class_5', name: 'Class 5', shortName: 'C5', classGroup: 'Classes 3–5', order: 7, sections: [{ _id: 'sec_5_a', name: 'A' }] },
-  { _id: 'class_6', name: 'Class 6', shortName: 'C6', classGroup: 'Classes 6–8', order: 8, sections: [{ _id: 'sec_6_a', name: 'A' }] },
-  { _id: 'class_7', name: 'Class 7', shortName: 'C7', classGroup: 'Classes 6–8', order: 9, sections: [{ _id: 'sec_7_a', name: 'A' }] },
-  { _id: 'class_8', name: 'Class 8', shortName: 'C8', classGroup: 'Classes 6–8', order: 10, sections: [{ _id: 'sec_8_a', name: 'A' }] },
-  { _id: 'class_9', name: 'Class 9', shortName: 'C9', classGroup: 'Classes 9–12', order: 11, sections: [{ _id: 'sec_9_a', name: 'A' }] },
-  { _id: 'class_10', name: 'Class 10', shortName: 'C10', classGroup: 'Classes 9–12', order: 12, sections: [{ _id: 'sec_10_a', name: 'A' }] },
-  { _id: 'class_11', name: 'Class 11', shortName: 'C11', classGroup: 'Classes 9–12', order: 13, sections: [{ _id: 'sec_11_a', name: 'A' }] },
-  { _id: 'class_12', name: 'Class 12', shortName: 'C12', classGroup: 'Classes 9–12', order: 14, sections: [{ _id: 'sec_12_a', name: 'A' }] },
+  { _id: 'class_pkg', name: 'Pre-KG', shortName: 'PKG', classGroup: 'Pre-KGâ€“2', order: 1, sections: [{ _id: 'sec_pkg_a', name: 'A' }] },
+  { _id: 'class_kg', name: 'KG', shortName: 'KG', classGroup: 'Pre-KGâ€“2', order: 2, sections: [{ _id: 'sec_kg_a', name: 'A' }] },
+  { _id: 'class_1', name: 'Class 1', shortName: 'C1', classGroup: 'Pre-KGâ€“2', order: 3, sections: [{ _id: 'sec_1_a', name: 'A' }] },
+  { _id: 'class_2', name: 'Class 2', shortName: 'C2', classGroup: 'Pre-KGâ€“2', order: 4, sections: [{ _id: 'sec_2_a', name: 'A' }] },
+  { _id: 'class_3', name: 'Class 3', shortName: 'C3', classGroup: 'Classes 3â€“5', order: 5, sections: [{ _id: 'sec_3_a', name: 'A' }] },
+  { _id: 'class_4', name: 'Class 4', shortName: 'C4', classGroup: 'Classes 3â€“5', order: 6, sections: [{ _id: 'sec_4_a', name: 'A' }] },
+  { _id: 'class_5', name: 'Class 5', shortName: 'C5', classGroup: 'Classes 3â€“5', order: 7, sections: [{ _id: 'sec_5_a', name: 'A' }] },
+  { _id: 'class_6', name: 'Class 6', shortName: 'C6', classGroup: 'Classes 6â€“8', order: 8, sections: [{ _id: 'sec_6_a', name: 'A' }] },
+  { _id: 'class_7', name: 'Class 7', shortName: 'C7', classGroup: 'Classes 6â€“8', order: 9, sections: [{ _id: 'sec_7_a', name: 'A' }] },
+  { _id: 'class_8', name: 'Class 8', shortName: 'C8', classGroup: 'Classes 6â€“8', order: 10, sections: [{ _id: 'sec_8_a', name: 'A' }] },
+  { _id: 'class_9', name: 'Class 9', shortName: 'C9', classGroup: 'Classes 9â€“12', order: 11, sections: [{ _id: 'sec_9_a', name: 'A' }] },
+  { _id: 'class_10', name: 'Class 10', shortName: 'C10', classGroup: 'Classes 9â€“12', order: 12, sections: [{ _id: 'sec_10_a', name: 'A' }] },
+  { _id: 'class_11', name: 'Class 11', shortName: 'C11', classGroup: 'Classes 9â€“12', order: 13, sections: [{ _id: 'sec_11_a', name: 'A' }] },
+  { _id: 'class_12', name: 'Class 12', shortName: 'C12', classGroup: 'Classes 9â€“12', order: 14, sections: [{ _id: 'sec_12_a', name: 'A' }] },
 ];
 
 const SEED_YEARS = [
@@ -526,7 +528,7 @@ const SEED_ANNOUNCEMENTS = [
   },
 ];
 
-// ── Storage Helpers ───────────────────────────────────────────────────────────
+// â”€â”€ Storage Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function getLocalStorage() {
   if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
   if (typeof globalThis !== 'undefined' && globalThis.localStorage) return globalThis.localStorage;
@@ -631,7 +633,7 @@ export function initLocalStore() {
 // Auto-run initialization
 initLocalStore();
 
-// ── Active User Helper (Always synchronized with latest admin assignments) ────
+// â”€â”€ Active User Helper (Always synchronized with latest admin assignments) â”€â”€â”€â”€
 export function getCurrentUser() {
   const current = getStored(STORAGE_KEYS.CURRENT_USER, null);
   if (!current) return null;
@@ -654,7 +656,7 @@ export function getCurrentUser() {
   return current;
 }
 
-// ── Entity Population Helpers ─────────────────────────────────────────────────
+// â”€â”€ Entity Population Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function populateClassroomPerformance(item) {
   if (!item) return null;
   const students = getStored(STORAGE_KEYS.STUDENTS, SEED_STUDENTS);
@@ -793,7 +795,7 @@ function populateAssessment(a) {
   };
 }
 
-// ── Local Authentication Service ──────────────────────────────────────────────
+// â”€â”€ Local Authentication Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localAuth = {
   login: async (email, password) => {
     initLocalStore();
@@ -883,7 +885,7 @@ export const localAuth = {
   },
 };
 
-// ── Skills Areas Service ──────────────────────────────────────────────────────
+// â”€â”€ Skills Areas Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localSkills = {
   listAreas: async (params = {}) => {
     initLocalStore();
@@ -988,7 +990,7 @@ export const localSkills = {
   },
 };
 
-// ── Assessments Service (Skills Areas Performance Records) ───────────────────
+// â”€â”€ Assessments Service (Skills Areas Performance Records) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localAssessments = {
   list: async (params = {}) => {
     initLocalStore();
@@ -1180,7 +1182,7 @@ export const localAssessments = {
   },
 };
 
-// ── Classroom Performances Service (Module 4 & Module 9) ──────────────────────
+// â”€â”€ Classroom Performances Service (Module 4 & Module 9) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localClassroomPerformances = {
   list: async (params = {}) => {
     initLocalStore();
@@ -1427,7 +1429,7 @@ export const localClassroomPerformances = {
   },
 };
 
-// ── Competition Performances Service (Module 5 & Module 9) ────────────────────
+// â”€â”€ Competition Performances Service (Module 5 & Module 9) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localCompetitionPerformances = {
   list: async (params = {}) => {
     initLocalStore();
@@ -1686,7 +1688,7 @@ export const localCompetitionPerformances = {
   },
 };
 
-// ── Classes Service ───────────────────────────────────────────────────────────
+// â”€â”€ Classes Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localClasses = {
   list: async (params = {}) => {
     initLocalStore();
@@ -1740,7 +1742,7 @@ export const localClasses = {
   },
 };
 
-// ── Students Service ──────────────────────────────────────────────────────────
+// â”€â”€ Students Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localStudents = {
   list: async (params = {}) => {
     initLocalStore();
@@ -1830,7 +1832,30 @@ export const localStudents = {
       throw err;
     }
 
-    const newS = { _id: `student_${Date.now()}`, ...data };
+    const isFormData = data instanceof FormData;
+    const getField = (key) => (isFormData ? data.get(key) : data[key]);
+    const photoFile = getField('photo');
+
+    let photo = null;
+    if (photoFile) {
+      const stored = await storeFile(photoFile, `Student photo for ${getField('name') || 'student'}`);
+      photo = stored.dataUrl;
+    }
+
+    const newS = {
+      _id: `student_${Date.now()}`,
+      name: getField('name'),
+      admissionNumber: getField('admissionNumber'),
+      class: getField('class'),
+      section: getField('section'),
+      rollNumber: getField('rollNumber') || '',
+      academicYear: getField('academicYear'),
+      dateOfBirth: getField('dateOfBirth') || null,
+      gender: getField('gender') || null,
+      photo,
+      createdBy: currentUser?._id,
+      isActive: true,
+    };
     students.push(newS);
     setStored(STORAGE_KEYS.STUDENTS, students);
     return { data: { success: true, data: newS } };
@@ -1850,7 +1875,8 @@ export const localStudents = {
     const target = students[idx];
     if (currentUser?.role === 'class_teacher') {
       const assigned = currentUser.assignedClasses || [];
-      if (!assigned.includes(target.class?._id || target.class) || (data.class && !assigned.includes(data.class))) {
+      const classId = data.class || (target.class?._id || target.class);
+      if (!assigned.includes(classId) || (data.class && !assigned.includes(data.class))) {
         const err = new Error('Class Teacher cannot edit student of unassigned class');
         err.response = { status: 403, data: { success: false, message: err.message } };
         throw err;
@@ -1861,7 +1887,29 @@ export const localStudents = {
       throw err;
     }
 
-    students[idx] = { ...students[idx], ...data };
+    const isFormData = data instanceof FormData;
+    const getField = (key) => (isFormData ? data.get(key) : data[key]);
+    const photoFile = getField('photo');
+
+    let photo = target.photo;
+    if (photoFile) {
+      const stored = await storeFile(photoFile, `Student photo update for ${getField('name') || target.name}`);
+      photo = stored.dataUrl;
+    }
+
+    students[idx] = {
+      ...students[idx],
+      name: getField('name') || target.name,
+      admissionNumber: getField('admissionNumber') || target.admissionNumber,
+      class: getField('class') || target.class,
+      section: getField('section') || target.section,
+      rollNumber: getField('rollNumber') !== undefined ? getField('rollNumber') : target.rollNumber,
+      academicYear: getField('academicYear') || target.academicYear,
+      dateOfBirth: getField('dateOfBirth') !== undefined ? getField('dateOfBirth') : target.dateOfBirth,
+      gender: getField('gender') !== undefined ? getField('gender') : target.gender,
+      photo,
+      updatedBy: currentUser?._id,
+    };
     setStored(STORAGE_KEYS.STUDENTS, students);
     return { data: { success: true, data: students[idx] } };
   },
@@ -1871,7 +1919,7 @@ export const localStudents = {
   importSave: async () => ({ data: { success: true, data: [] } }),
 };
 
-// ── Academic Years & Terms Service ───────────────────────────────────────────
+// â”€â”€ Academic Years & Terms Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localAcademic = {
   listYears: async () => {
     initLocalStore();
@@ -1936,7 +1984,7 @@ export const localAcademic = {
   unlockTerm: async (id) => localAcademic.updateTerm(id, { isLocked: false }),
 };
 
-// ── Gallery Service ───────────────────────────────────────────────────────────
+// â”€â”€ Gallery Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localGallery = {
   listAlbums: async () => {
     initLocalStore();
@@ -2021,10 +2069,264 @@ export const localGallery = {
   },
 };
 
-// ── Reports Service ───────────────────────────────────────────────────────────
+// â”€â”€ Submissions Service (Academics module) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Public read, authorized create. Photos are stored in IndexedDB in local mode.
+export const localSubmissions = {
+  list: async (params = {}) => {
+    initLocalStore();
+    const submissions = getStored(STORAGE_KEYS.SUBMISSIONS, []);
+    const students = getStored(STORAGE_KEYS.STUDENTS, SEED_STUDENTS);
+    const classes = getStored(STORAGE_KEYS.CLASSES, SEED_CLASSES);
+    const currentUser = getCurrentUser();
+
+    let items = submissions
+      .filter((s) => {
+        if (params.class && (s.class || s.classId) !== params.class) return false;
+        if (params.student && s.student !== params.student) return false;
+        // Class teachers only see submissions of their assigned classes
+        if (currentUser?.role === 'class_teacher') {
+          const assigned = currentUser.assignedClasses || [];
+          return assigned.includes(s.class || s.classId);
+        }
+        return true;
+      })
+      .map((s) => {
+        const student = students.find((st) => st._id === s.student);
+        const cls = classes.find((c) => c._id === s.class);
+        return {
+          ...s,
+          student: student || { _id: s.student, name: 'Unknown Student' },
+          class: cls || { _id: s.class, name: 'Unknown Class' },
+        };
+      })
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    const page = parseInt(params.page, 10) || 1;
+    const limit = parseInt(params.limit, 10) || 100;
+    const start = (page - 1) * limit;
+    const paginated = items.slice(start, start + limit);
+
+    return {
+      data: {
+        success: true,
+        data: paginated,
+        pagination: { total: items.length, page, limit, pages: Math.ceil(items.length / limit) || 1 },
+      },
+    };
+  },
+
+  get: async (id) => {
+    initLocalStore();
+    const submissions = getStored(STORAGE_KEYS.SUBMISSIONS, []);
+    const students = getStored(STORAGE_KEYS.STUDENTS, SEED_STUDENTS);
+    const classes = getStored(STORAGE_KEYS.CLASSES, SEED_CLASSES);
+    const s = submissions.find((sub) => sub._id === id);
+    if (!s) {
+      const err = new Error('Submission not found');
+      err.response = { status: 404, data: { success: false, message: 'Submission not found' } };
+      throw err;
+    }
+    const student = students.find((st) => st._id === s.student);
+    const cls = classes.find((c) => c._id === s.class);
+    return { data: { success: true, data: { ...s, student: student || s.student, class: cls || s.class } } };
+  },
+
+  create: async (data) => {
+    initLocalStore();
+    const isFormData = data instanceof FormData;
+    const getField = (key) => (isFormData ? data.get(key) : data[key]);
+
+    const studentId = getField('student');
+    const classId = getField('class');
+    const section = getField('section') || 'A';
+    const photoFile = getField('photo');
+
+    const currentUser = getCurrentUser();
+    if (!currentUser) {
+      const err = new Error('Unauthorized');
+      err.response = { status: 401, data: { success: false, message: 'Unauthorized' } };
+      throw err;
+    }
+
+    const students = getStored(STORAGE_KEYS.STUDENTS, SEED_STUDENTS);
+    const classes = getStored(STORAGE_KEYS.CLASSES, SEED_CLASSES);
+    const student = students.find((st) => st._id === studentId);
+    if (!student) {
+      const err = new Error('Student not found');
+      err.response = { status: 404, data: { success: false, message: 'Student not found' } };
+      throw err;
+    }
+
+    // Class teachers can only submit for their assigned classes
+    if (currentUser.role === 'class_teacher') {
+      const assigned = currentUser.assignedClasses || [];
+      if (!assigned.includes(classId)) {
+        const err = new Error('Not assigned to this class');
+        err.response = { status: 403, data: { success: false, message: 'Not assigned to this class' } };
+        throw err;
+      }
+    }
+
+    let photo = null;
+    if (photoFile) {
+      const stored = await storeFile(photoFile, `Academic submission by ${student.name}`);
+      photo = {
+        id: stored.id,
+        name: stored.name,
+        type: stored.type,
+        size: stored.size,
+        dataUrl: stored.dataUrl,
+        description: stored.description,
+        createdAt: stored.createdAt,
+      };
+    }
+
+    const record = {
+      _id: `sub_${Date.now()}`,
+      student: studentId,
+      class: classId,
+      section,
+      submittedBy: currentUser._id,
+      submittedByName: currentUser.name,
+      photo,
+      createdAt: new Date().toISOString(),
+    };
+
+    const submissions = getStored(STORAGE_KEYS.SUBMISSIONS, []);
+    submissions.push(record);
+    setStored(STORAGE_KEYS.SUBMISSIONS, submissions);
+
+    const cls = classes.find((c) => c._id === classId);
+    return {
+      data: {
+        success: true,
+        data: { ...record, student, class: cls || { _id: classId, name: 'Unknown Class' } },
+      },
+    };
+  },
+
+  update: async (id, data) => {
+    initLocalStore();
+    const isFormData = data instanceof FormData;
+    const getField = (key) => (isFormData ? data.get(key) : data[key]);
+
+    const submissions = getStored(STORAGE_KEYS.SUBMISSIONS, []);
+    const students = getStored(STORAGE_KEYS.STUDENTS, SEED_STUDENTS);
+    const classes = getStored(STORAGE_KEYS.CLASSES, SEED_CLASSES);
+    const currentUser = getCurrentUser();
+
+    const idx = submissions.findIndex((s) => s._id === id);
+    if (idx === -1) {
+      const err = new Error('Submission not found');
+      err.response = { status: 404, data: { success: false, message: 'Submission not found' } };
+      throw err;
+    }
+
+    const target = submissions[idx];
+    if (!isManageAuthorizedLocal(currentUser)) {
+      const err = new Error('Insufficient permissions');
+      err.response = { status: 403, data: { success: false, message: 'Insufficient permissions' } };
+      throw err;
+    }
+
+    // Class teachers can only edit submissions for their assigned classes
+    if (currentUser.role === 'class_teacher') {
+      const assigned = currentUser.assignedClasses || [];
+      const classId = getField('class') || target.class;
+      if (!assigned.includes(classId)) {
+        const err = new Error('Not assigned to this class');
+        err.response = { status: 403, data: { success: false, message: 'Not assigned to this class' } };
+        throw err;
+      }
+    }
+
+    const studentId = getField('student') || target.student;
+    const classId = getField('class') || target.class;
+    const section = getField('section') !== undefined ? getField('section') : target.section;
+    const photoFile = getField('photo');
+
+    const student = students.find((st) => st._id === studentId);
+    if (!student) {
+      const err = new Error('Student not found');
+      err.response = { status: 404, data: { success: false, message: 'Student not found' } };
+      throw err;
+    }
+
+    let photo = target.photo;
+    if (photoFile) {
+      const stored = await storeFile(photoFile, `Academic submission update by ${student.name}`);
+      photo = {
+        id: stored.id,
+        name: stored.name,
+        type: stored.type,
+        size: stored.size,
+        dataUrl: stored.dataUrl,
+        description: stored.description,
+        createdAt: stored.createdAt,
+      };
+    }
+
+    const cls = classes.find((c) => c._id === classId);
+    submissions[idx] = {
+      ...target,
+      student: studentId,
+      class: classId,
+      section,
+      photo,
+      updatedAt: new Date().toISOString(),
+    };
+    setStored(STORAGE_KEYS.SUBMISSIONS, submissions);
+
+    return {
+      data: {
+        success: true,
+        data: { ...submissions[idx], student, class: cls || { _id: classId, name: 'Unknown Class' } },
+      },
+    };
+  },
+
+  remove: async (id) => {
+    initLocalStore();
+    const submissions = getStored(STORAGE_KEYS.SUBMISSIONS, []);
+    const currentUser = getCurrentUser();
+
+    const idx = submissions.findIndex((s) => s._id === id);
+    if (idx === -1) {
+      const err = new Error('Submission not found');
+      err.response = { status: 404, data: { success: false, message: 'Submission not found' } };
+      throw err;
+    }
+
+    const target = submissions[idx];
+    if (!isManageAuthorizedLocal(currentUser)) {
+      const err = new Error('Insufficient permissions');
+      err.response = { status: 403, data: { success: false, message: 'Insufficient permissions' } };
+      throw err;
+    }
+
+    if (currentUser.role === 'class_teacher') {
+      const assigned = currentUser.assignedClasses || [];
+      if (!assigned.includes(target.class)) {
+        const err = new Error('Not assigned to this class');
+        err.response = { status: 403, data: { success: false, message: 'Not assigned to this class' } };
+        throw err;
+      }
+    }
+
+    submissions.splice(idx, 1);
+    setStored(STORAGE_KEYS.SUBMISSIONS, submissions);
+    return { data: { success: true, data: null, message: 'Submission deleted successfully' } };
+  },
+};
+
+// â”€â”€ Reports Service â”€â”€
+
+function isManageAuthorizedLocal(user) {
+  return !!user && ['admin', 'class_teacher', 'skill_teacher'].includes(user.role);
+}
+
 export const localReports = {
   dashboard: async () => {
-    initLocalStore();
     const students = getStored(STORAGE_KEYS.STUDENTS, SEED_STUDENTS);
     const classes = getStored(STORAGE_KEYS.CLASSES, SEED_CLASSES);
     const skillAreas = getStored(STORAGE_KEYS.SKILL_AREAS, SEED_SKILL_AREAS);
@@ -2201,7 +2503,7 @@ export const localReports = {
   }),
 };
 
-// ── Competitions Service ──────────────────────────────────────────────────────
+// â”€â”€ Competitions Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localCompetitions = {
   list: async (params = {}) => {
     initLocalStore();
@@ -2245,7 +2547,7 @@ export const localCompetitions = {
   getResults: async () => ({ data: { success: true, data: [] } }),
 };
 
-// ── Announcements Service ─────────────────────────────────────────────────────
+// â”€â”€ Announcements Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localAnnouncements = {
   list: async () => {
     initLocalStore();
@@ -2271,7 +2573,7 @@ export const localAnnouncements = {
   },
 };
 
-// ── Parents Service ───────────────────────────────────────────────────────────
+// â”€â”€ Parents Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localParents = {
   myChildren: async () => {
     initLocalStore();
@@ -2287,7 +2589,7 @@ export const localParents = {
   adminLink: async (data) => ({ data: { success: true, message: 'Child linked by admin' } }),
 };
 
-// ── Users Service ─────────────────────────────────────────────────────────────
+// â”€â”€ Users Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localUsers = {
   list: async () => {
     initLocalStore();
@@ -2330,7 +2632,7 @@ export const localUsers = {
   changePassword: async () => ({ data: { success: true, message: 'Password changed' } }),
 };
 
-// ── Notifications & Settings Service ──────────────────────────────────────────
+// â”€â”€ Notifications & Settings Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localNotifications = {
   list: async () => ({ data: { success: true, data: [] } }),
   markRead: async () => ({ data: { success: true } }),

@@ -7,6 +7,7 @@ import Breadcrumbs from '../../components/common/Breadcrumbs';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
 import EmptyState from '../../components/common/EmptyState';
+import StudentAvatar from '../../components/students/StudentAvatar';
 import { findSkillArea, findSubSkill, SKILL_AREAS_CONFIG, ALL_SUB_SKILLS_CONFIG } from '../../config/skillsTaxonomy';
 import {
   classroomPerformances,
@@ -1172,8 +1173,13 @@ export default function SubSkillPerformancePage() {
                         {filteredClassroomRecords.map((rec) => (
                           <tr key={rec._id} className="hover:bg-slate-50 transition-colors">
                             <td className="px-4 py-3">
-                              <p className="font-bold text-slate-900">{rec.student?.name}</p>
-                              <p className="text-xs text-slate-400 font-mono">{rec.student?.admissionNumber}</p>
+                              <div className="flex items-center gap-2">
+                                <StudentAvatar student={rec.student} size="sm" showName={false} />
+                                <div>
+                                  <p className="font-bold text-slate-900">{rec.student?.name}</p>
+                                  <p className="text-xs text-slate-400 font-mono">{rec.student?.admissionNumber}</p>
+                                </div>
+                              </div>
                             </td>
                             <td className="px-4 py-3 font-medium text-slate-700">
                               {rec.class?.name || 'Class 5'}
@@ -1727,8 +1733,13 @@ export default function SubSkillPerformancePage() {
                         {filteredCompetitionRecords.map((rec) => (
                           <tr key={rec._id} className="hover:bg-slate-50 transition-colors">
                             <td className="px-4 py-3">
-                              <p className="font-bold text-slate-900">{rec.student?.name}</p>
-                              <p className="text-xs text-slate-400 font-mono">{rec.student?.admissionNumber}</p>
+                              <div className="flex items-center gap-2">
+                                <StudentAvatar student={rec.student} size="sm" showName={false} />
+                                <div>
+                                  <p className="font-bold text-slate-900">{rec.student?.name}</p>
+                                  <p className="text-xs text-slate-400 font-mono">{rec.student?.admissionNumber}</p>
+                                </div>
+                              </div>
                             </td>
                             <td className="px-4 py-3 font-medium text-slate-700">
                               {rec.class?.name || 'Class 5'}
@@ -1832,10 +1843,13 @@ export default function SubSkillPerformancePage() {
               <div className="space-y-6">
                 {/* Header Information Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                  <div>
-                    <span className="text-slate-400 block font-medium">Student</span>
-                    <strong className="text-slate-800 text-sm">{viewingRecord.student?.name}</strong>
-                    <span className="text-slate-400 block font-mono">{viewingRecord.student?.admissionNumber}</span>
+                  <div className="flex items-center gap-2">
+                    <StudentAvatar student={viewingRecord.student} size="sm" showName={false} />
+                    <div>
+                      <span className="text-slate-400 block font-medium">Student</span>
+                      <strong className="text-slate-800 text-sm">{viewingRecord.student?.name}</strong>
+                      <span className="text-slate-400 block font-mono">{viewingRecord.student?.admissionNumber}</span>
+                    </div>
                   </div>
                   <div>
                     <span className="text-slate-400 block font-medium">Class & Section</span>

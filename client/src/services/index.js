@@ -16,6 +16,7 @@ import {
   localUsers,
   localNotifications,
   localSettings,
+  localSubmissions,
 } from './localStore';
 
 // Users
@@ -159,4 +160,17 @@ export const parents = {
 export const settings = {
   get: () => (isLocalMode() ? localSettings.get() : api.get('/settings')),
   set: (data) => (isLocalMode() ? localSettings.set(data) : api.post('/settings', data)),
+};
+
+// Submissions — Academics module (public read, authorized upload)
+export const submissions = {
+  list: (params) =>
+    isLocalMode() ? localSubmissions.list(params) : api.get('/submissions', { params }),
+  get: (id) => (isLocalMode() ? localSubmissions.get(id) : api.get(`/submissions/${id}`)),
+  create: (formData) =>
+    isLocalMode() ? localSubmissions.create(formData) : api.post('/submissions', formData),
+  update: (id, formData) =>
+    isLocalMode() ? localSubmissions.update(id, formData) : api.put(`/submissions/${id}`, formData),
+  remove: (id) =>
+    isLocalMode() ? localSubmissions.remove(id) : api.delete(`/submissions/${id}`),
 };

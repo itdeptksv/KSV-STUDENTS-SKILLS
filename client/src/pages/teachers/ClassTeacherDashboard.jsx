@@ -21,6 +21,7 @@ import Select from '../../components/common/Select';
 import EmptyState from '../../components/common/EmptyState';
 import { PageLoader } from '../../components/common/Spinner';
 import { storeFile } from '../../services/indexedDb';
+import StudentAvatar from '../../components/students/StudentAvatar';
 import {
   Users,
   BookOpen,
@@ -802,7 +803,9 @@ export default function ClassTeacherDashboard() {
                 {filteredStudents.map((s) => (
                   <tr key={s._id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="px-4 py-2.5 font-medium text-slate-700">{s.admissionNumber}</td>
-                    <td className="px-4 py-2.5 font-semibold text-slate-900">{s.name}</td>
+                    <td className="px-4 py-2.5 font-semibold text-slate-900">
+                      <StudentAvatar student={s} size="sm" showName={true} />
+                    </td>
                     <td className="px-4 py-2.5 text-slate-600">
                       <span className="bg-teal-50 text-teal-700 font-medium px-2 py-0.5 rounded">
                         {s.class?.name || 'Class 5'} - {s.section}

@@ -18,6 +18,7 @@ import Modal from '../../components/common/Modal';
 import EmptyState from '../../components/common/EmptyState';
 import { PageLoader } from '../../components/common/Spinner';
 import { storeFile } from '../../services/indexedDb';
+import StudentAvatar from '../../components/students/StudentAvatar';
 import {
   Award,
   BookOpen,

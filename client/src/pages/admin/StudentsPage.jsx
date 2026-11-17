@@ -9,10 +9,11 @@ import Badge from '../../components/common/Badge';
 import Pagination from '../../components/common/Pagination';
 import EmptyState from '../../components/common/EmptyState';
 import { PageLoader } from '../../components/common/Spinner';
-import { Plus, Search, Edit, Download, Upload, Award } from 'lucide-react';
+import { Plus, Search, Edit, Download, Upload, Award, Image } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { downloadBlob } from '../../utils/helpers';
 import StudentPortfolio from '../../components/students/StudentPortfolio';
+import StudentAvatar from '../../components/students/StudentAvatar';
 
 export default function StudentsPage() {
   const [data, setData] = useState([]);
@@ -34,6 +35,11 @@ export default function StudentsPage() {
   const [importYearId, setImportYearId] = useState('');
   const [importLoading, setImportLoading] = useState(false);
   const [portfolioStudent, setPortfolioStudent] = useState(null);
+
+  // Student photo state
+  const [studentPhoto, setStudentPhoto] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [editingPhotoUrl, setEditingPhotoUrl] = useState(null);
 
   const { register, handleSubmit, reset, watch, formState: { errors } } = useForm();
   const selectedClass = watch('class');
@@ -66,22 +72,47 @@ export default function StudentsPage() {
   const openCreate = () => {
     setEditing(null);
     reset({ name: '', admissionNumber: '', class: '', section: '', rollNumber: '', academicYear: years.find((y) => y.isCurrent)?._id || '' });
+    setStudentPhoto(null);
+    setPhotoPreview(null);
+    setEditingPhotoUrl(null);
     setModalOpen(true);
   };
 
   const openEdit = (s) => {
     setEditing(s);
     reset({ name: s.name, admissionNumber: s.admissionNumber, class: s.class?._id || s.class, section: s.section, rollNumber: s.rollNumber || '', academicYear: s.academicYear?._id || s.academicYear });
+    setStudentPhoto(null);
+    setPhotoPreview(null);
+    setEditingPhotoUrl(s.photo || null);
     setModalOpen(true);
   };
 
   const onSubmit = async (values) => {
     setSaving(true);
     try {
-      if (editing) await studentsApi.update(editing._id, values);
-      else await studentsApi.create(values);
+      const photoFile = studentPhoto;
+      if (photoFile) {
+        const fd = new FormData();
+        fd.append('name', values.name);
+        fd.append('admissionNumber', values.admissionNumber);
+        fd.append('class', values.class);
+        fd.append('section', values.section);
+        fd.append('rollNumber', values.rollNumber);
+        fd.append('academicYear', values.academicYear);
+        if (values.dateOfBirth) fd.append('dateOfBirth', values.dateOfBirth);
+        if (values.gender) fd.append('gender', values.gender);
+        fd.append('photo', photoFile);
+        if (editing) await studentsApi.update(editing._id, fd);
+        else await studentsApi.create(fd);
+      } else {
+        if (editing) await studentsApi.update(editing._id, values);
+        else await studentsApi.create(values);
+      }
       toast.success(editing ? 'Student updated' : 'Student created');
       setModalOpen(false);
+      setStudentPhoto(null);
+      setPhotoPreview(null);
+      setEditingPhotoUrl(null);
       load();
     } catch (err) { toast.error(err.response?.data?.message || 'Failed to save'); }
     finally { setSaving(false); }
@@ -164,7 +195,9 @@ export default function StudentsPage() {
               <tbody className="divide-y divide-slate-100">
                 {data.map((s) => (
                   <tr key={s._id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium text-slate-800">{s.name}</td>
+                    <td className="px-4 py-3">
+                      <StudentAvatar student={s} size="sm" showName={true} />
+                    </td>
                     <td className="px-4 py-3 text-slate-500 font-mono text-xs">{s.admissionNumber}</td>
                     <td className="px-4 py-3 text-slate-600">{s.class?.name || '—'}</td>
                     <td className="px-4 py-3 text-slate-600">{s.section}</td>
@@ -196,6 +229,41 @@ export default function StudentsPage() {
           <Select label="Academic Year" required options={yearOptions} placeholder="Select year" {...register('academicYear', { required: 'Required' })} error={errors.academicYear?.message} />
           <Input label="Date of Birth" type="date" {...register('dateOfBirth')} />
           <Select label="Gender" options={[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }, { value: 'other', label: 'Other' }]} placeholder="Select gender" {...register('gender')} />
+          <div className="sm:col-span-2 flex flex-col gap-2">
+            <label className="text-sm font-medium text-slate-700">Student Photo</label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={(e) => {
+                const file = e.target.files?.[0] || null;
+                setStudentPhoto(file);
+                if (file) {
+                  const url = URL.createObjectURL(file);
+                  setPhotoPreview(url);
+                } else {
+                  setPhotoPreview(null);
+                }
+              }}
+              className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"
+            />
+            {photoPreview && (
+              <div className="flex items-center gap-3">
+                <img src={photoPreview} alt="Student photo preview" className="w-16 h-16 rounded-full object-cover border border-slate-200" />
+                <p className="text-xs text-slate-500 flex items-center gap-2">
+                  <Image size={12} className="text-teal-600" /> Photo selected
+                </p>
+              </div>
+            )}
+            {editing && editingPhotoUrl && (
+              <div className="flex items-center gap-3 mt-2">
+                <img src={editingPhotoUrl} alt="Current student photo" className="w-16 h-16 rounded-full object-cover border border-slate-200" />
+                <p className="text-xs text-slate-500 flex items-center gap-2">
+                  <Image size={12} className="text-teal-600" /> Existing photo (replaced if new photo selected)
+                </p>
+              </div>
+            )}
+            <p className="text-xs text-slate-400">Optional. JPEG, PNG, WebP or GIF (max 5 MB).</p>
+          </div>
           <div className="sm:col-span-2 flex justify-end gap-3 pt-2">
             <Button variant="secondary" type="button" onClick={() => setModalOpen(false)}>Cancel</Button>
             <Button type="submit" loading={saving}>{editing ? 'Update' : 'Create'}</Button>

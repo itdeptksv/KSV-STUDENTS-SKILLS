@@ -7,6 +7,7 @@ import { FileText, Download, BarChart2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { downloadBlob } from '../../utils/helpers';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import StudentAvatar from '../../components/students/StudentAvatar';
 
 export default function ReportsPage() {
   const [studentId, setStudentId] = useState('');
@@ -74,7 +75,10 @@ export default function ReportsPage() {
             {studentResults.map((s) => (
               <button key={s._id} onClick={() => { loadReport(s._id); setStudentResults([]); setStudentSearch(s.name); }}
                 className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 text-left text-sm">
-                <span className="font-medium text-slate-800">{s.name}</span>
+                <div className="flex items-center gap-2">
+                  <StudentAvatar student={s} size="sm" showName={false} />
+                  <span className="font-medium text-slate-800">{s.name}</span>
+                </div>
                 <span className="text-slate-400 text-xs">{s.admissionNumber} · {s.class?.name} {s.section}</span>
               </button>
             ))}
@@ -86,9 +90,12 @@ export default function ReportsPage() {
         {reportData && !loading && (
           <div>
             <div className="flex items-center justify-between mb-4">
-              <div>
-                <p className="font-semibold text-slate-800">{reportData.student?.name}</p>
-                <p className="text-sm text-slate-500">{reportData.student?.class?.name} {reportData.student?.section} · {reportData.student?.admissionNumber}</p>
+              <div className="flex items-center gap-3">
+                <StudentAvatar student={reportData.student} size="md" showName={false} />
+                <div>
+                  <p className="font-semibold text-slate-800">{reportData.student?.name}</p>
+                  <p className="text-sm text-slate-500">{reportData.student?.class?.name} {reportData.student?.section} · {reportData.student?.admissionNumber}</p>
+                </div>
               </div>
               <Button onClick={downloadPdf} loading={downloading} variant="secondary" size="sm">
                 <Download size={14} />Download PDF

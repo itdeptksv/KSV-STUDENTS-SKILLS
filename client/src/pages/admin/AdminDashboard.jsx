@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { reports } from '../../services';
 import StatCard from '../../components/common/StatCard';
 import { PageLoader } from '../../components/common/Spinner';
-import { Users, School, ClipboardList, Image, Trophy, Bell, Award, BookOpen } from 'lucide-react';
+import { Users, School, ClipboardList, Image, Trophy, Bell, Award, BookOpen, Upload } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function AdminDashboard() {
@@ -49,6 +49,7 @@ export default function AdminDashboard() {
           { to: '/dashboard/reports',     label: 'Reports',             icon: Bell,         desc: 'Generate and download reports' },
           { to: '/dashboard/classes',     label: 'Classes',             icon: School,       desc: 'Manage classes and sections' },
           { to: '/dashboard/academic',    label: 'Academic Years',      icon: BookOpen,     desc: 'Manage academic years and terms' },
+          { to: '/dashboard/academics',   label: 'Academics',           icon: Upload,       desc: 'Upload and review student work submissions' },
         ].map(({ to, label, icon: Icon, desc }) => (
           <Link key={to} to={to} className="bg-white rounded-xl border border-slate-200 p-5 hover:shadow-md transition-shadow flex items-start gap-4">
             <div className="p-2.5 bg-blue-50 rounded-lg text-blue-600"><Icon size={20} /></div>

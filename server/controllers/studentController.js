@@ -60,7 +60,11 @@ exports.get = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
   try {
-    const student = await Student.create({ ...req.body, createdBy: req.user._id });
+    const studentData = { ...req.body, createdBy: req.user._id };
+    if (req.file) {
+      studentData.photo = req.file.path.replace(/\\/g, '/');
+    }
+    const student = await Student.create(studentData);
     await audit(req.user._id, 'CREATE_STUDENT', 'Student', student._id, null, req.ip);
     created(res, student);
   } catch (err) { next(err); }
@@ -68,9 +72,13 @@ exports.create = async (req, res, next) => {
 
 exports.update = async (req, res, next) => {
   try {
+    const studentData = { ...req.body, updatedBy: req.user._id };
+    if (req.file) {
+      studentData.photo = req.file.path.replace(/\\/g, '/');
+    }
     const student = await Student.findByIdAndUpdate(
       req.params.id,
-      { ...req.body, updatedBy: req.user._id },
+      studentData,
       { new: true, runValidators: true }
     );
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
