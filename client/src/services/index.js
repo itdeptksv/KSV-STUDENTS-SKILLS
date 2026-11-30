@@ -11,7 +11,6 @@ import {
   localGallery,
   localReports,
   localCompetitions,
-  localAnnouncements,
   localParents,
   localUsers,
   localNotifications,
@@ -25,6 +24,7 @@ export const users = {
   get: (id) => (isLocalMode() ? localUsers.get(id) : api.get(`/users/${id}`)),
   create: (data) => (isLocalMode() ? localUsers.create(data) : api.post('/users', data)),
   update: (id, data) => (isLocalMode() ? localUsers.update(id, data) : api.put(`/users/${id}`, data)),
+  remove: (id) => (isLocalMode() ? localUsers.remove(id) : api.delete(`/users/${id}`)),
   resetPassword: (id, data) => (isLocalMode() ? localUsers.resetPassword(id, data) : api.post(`/users/${id}/reset-password`, data)),
   changePassword: (data) => (isLocalMode() ? localUsers.changePassword(data) : api.post('/users/me/change-password', data)),
 };
@@ -44,7 +44,7 @@ export const academic = {
 
 // Classes
 export const classes = {
-  list: () => (isLocalMode() ? localClasses.list() : api.get('/classes')),
+  list: (params) => (isLocalMode() ? localClasses.list(params) : api.get('/classes', { params })),
   get: (id) => (isLocalMode() ? localClasses.get(id) : api.get(`/classes/${id}`)),
   create: (data) => (isLocalMode() ? localClasses.create(data) : api.post('/classes', data)),
   update: (id, data) => (isLocalMode() ? localClasses.update(id, data) : api.put(`/classes/${id}`, data)),
@@ -58,6 +58,7 @@ export const students = {
   get: (id) => (isLocalMode() ? localStudents.get(id) : api.get(`/students/${id}`)),
   create: (data) => (isLocalMode() ? localStudents.create(data) : api.post('/students', data)),
   update: (id, data) => (isLocalMode() ? localStudents.update(id, data) : api.put(`/students/${id}`, data)),
+  remove: (id) => (isLocalMode() ? localStudents.remove(id) : api.delete(`/students/${id}`)),
   downloadTemplate: () => (isLocalMode() ? localStudents.downloadTemplate() : api.get('/students/template', { responseType: 'blob' })),
   importPreview: (formData) => (isLocalMode() ? localStudents.importPreview(formData) : api.post('/students/import/preview', formData)),
   importSave: (formData) => (isLocalMode() ? localStudents.importSave(formData) : api.post('/students/import/save', formData)),
@@ -68,9 +69,11 @@ export const skills = {
   listAreas: (params) => (isLocalMode() ? localSkills.listAreas(params) : api.get('/skills/areas', { params })),
   createArea: (data) => (isLocalMode() ? localSkills.createArea(data) : api.post('/skills/areas', data)),
   updateArea: (id, data) => (isLocalMode() ? localSkills.updateArea(id, data) : api.put(`/skills/areas/${id}`, data)),
+  removeArea: (id) => (isLocalMode() ? localSkills.removeArea(id) : api.delete(`/skills/areas/${id}`)),
   listSubSkills: (params) => (isLocalMode() ? localSkills.listSubSkills(params) : api.get('/skills/sub-skills', { params })),
   createSubSkill: (data) => (isLocalMode() ? localSkills.createSubSkill(data) : api.post('/skills/sub-skills', data)),
   updateSubSkill: (id, data) => (isLocalMode() ? localSkills.updateSubSkill(id, data) : api.put(`/skills/sub-skills/${id}`, data)),
+  removeSubSkill: (id) => (isLocalMode() ? localSkills.removeSubSkill(id) : api.delete(`/skills/sub-skills/${id}`)),
 };
 
 // Assessments (Skills Areas Performance Records)
@@ -123,8 +126,11 @@ export const gallery = {
   listAlbums: (params) => (isLocalMode() ? localGallery.listAlbums(params) : api.get('/gallery/albums', { params })),
   createAlbum: (data) => (isLocalMode() ? localGallery.createAlbum(data) : api.post('/gallery/albums', data)),
   updateAlbum: (id, data) => (isLocalMode() ? localGallery.updateAlbum(id, data) : api.put(`/gallery/albums/${id}`, data)),
+  deleteAlbum: (id) => (isLocalMode() ? localGallery.deleteAlbum(id) : api.delete(`/gallery/albums/${id}`)),
   listItems: (albumId, params) => (isLocalMode() ? localGallery.listItems(albumId, params) : api.get(`/gallery/albums/${albumId}/items`, { params })),
   submitItem: (albumId, formData) => (isLocalMode() ? localGallery.submitItem(albumId, formData) : api.post(`/gallery/albums/${albumId}/items`, formData)),
+  updateItem: (id, formData) => (isLocalMode() ? localGallery.updateItem(id, formData) : api.put(`/gallery/items/${id}`, formData)),
+  deleteItem: (id) => (isLocalMode() ? localGallery.deleteItem(id) : api.delete(`/gallery/items/${id}`)),
   pendingItems: () => (isLocalMode() ? localGallery.pendingItems() : api.get('/gallery/pending')),
   approveItem: (id) => (isLocalMode() ? localGallery.approveItem(id) : api.post(`/gallery/items/${id}/approve`)),
   rejectItem: (id, data) => (isLocalMode() ? localGallery.rejectItem(id, data) : api.post(`/gallery/items/${id}/reject`, data)),
@@ -140,12 +146,6 @@ export const reports = {
 };
 
 // Misc
-export const announcements = {
-  list: () => (isLocalMode() ? localAnnouncements.list() : api.get('/announcements')),
-  create: (data) => (isLocalMode() ? localAnnouncements.create(data) : api.post('/announcements', data)),
-  update: (id, data) => (isLocalMode() ? localAnnouncements.update(id, data) : api.put(`/announcements/${id}`, data)),
-};
-
 export const notifications = {
   list: (params) => (isLocalMode() ? localNotifications.list(params) : api.get('/notifications', { params })),
   markRead: () => (isLocalMode() ? localNotifications.markRead() : api.post('/notifications/mark-read')),
@@ -169,8 +169,20 @@ export const submissions = {
   get: (id) => (isLocalMode() ? localSubmissions.get(id) : api.get(`/submissions/${id}`)),
   create: (formData) =>
     isLocalMode() ? localSubmissions.create(formData) : api.post('/submissions', formData),
+  createBatch: (formData) =>
+    isLocalMode() ? localSubmissions.createBatch(formData) : api.post('/submissions/bulk', formData),
   update: (id, formData) =>
     isLocalMode() ? localSubmissions.update(id, formData) : api.put(`/submissions/${id}`, formData),
   remove: (id) =>
     isLocalMode() ? localSubmissions.remove(id) : api.delete(`/submissions/${id}`),
+  removeBatch: (batchId) =>
+    isLocalMode() ? localSubmissions.removeBatch(batchId) : api.delete(`/submissions/batch/${encodeURIComponent(batchId)}`),
+  replaceFile: (id, fileId, formData) =>
+    isLocalMode()
+      ? localSubmissions.replaceFile(id, fileId, formData)
+      : api.put(`/submissions/${id}/files/${encodeURIComponent(fileId)}`, formData),
+  removeFile: (id, fileId) =>
+    isLocalMode()
+      ? localSubmissions.removeFile(id, fileId)
+      : api.delete(`/submissions/${id}/files/${encodeURIComponent(fileId)}`),
 };

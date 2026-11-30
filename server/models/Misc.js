@@ -25,19 +25,6 @@ const notificationSchema = new mongoose.Schema(
 );
 notificationSchema.index({ recipient: 1, isRead: 1 });
 
-const announcementSchema = new mongoose.Schema(
-  {
-    title: { type: String, required: true, trim: true },
-    content: { type: String, required: true },
-    isPublic: { type: Boolean, default: false },
-    targetRoles: [{ type: String }],
-    expiresAt: { type: Date },
-    isActive: { type: Boolean, default: true },
-    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  },
-  { timestamps: true }
-);
-
 const auditLogSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
@@ -65,7 +52,6 @@ const appSettingsSchema = new mongoose.Schema(
 module.exports = {
   ParentStudentLink: mongoose.model('ParentStudentLink', parentStudentLinkSchema),
   Notification: mongoose.model('Notification', notificationSchema),
-  Announcement: mongoose.model('Announcement', announcementSchema),
   AuditLog: mongoose.model('AuditLog', auditLogSchema),
   AppSettings: mongoose.model('AppSettings', appSettingsSchema),
 };

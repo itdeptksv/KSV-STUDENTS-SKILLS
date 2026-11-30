@@ -1,18 +1,17 @@
-const Class = require('../models/Class');
+const { findAll, findById, create, update } = require('../services/firestoreService');
 const { ok, created } = require('../utils/response');
 
 exports.list = async (req, res, next) => {
   try {
-    const classes = await Class.find({ isActive: true })
-      .populate('sections.classTeacher', 'name email')
-      .sort({ order: 1 });
+    let classes = await findAll('classes', { isActive: true });
+    classes.sort((a, b) => (a.order || 0) - (b.order || 0));
     ok(res, classes);
   } catch (err) { next(err); }
 };
 
 exports.get = async (req, res, next) => {
   try {
-    const cls = await Class.findById(req.params.id).populate('sections.classTeacher', 'name email');
+    const cls = await findById('classes', req.params.id);
     if (!cls) return res.status(404).json({ success: false, message: 'Class not found' });
     ok(res, cls);
   } catch (err) { next(err); }
@@ -20,14 +19,14 @@ exports.get = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
   try {
-    const cls = await Class.create({ ...req.body, createdBy: req.user._id });
+    const cls = await create('classes', { ...req.body, isActive: true, createdBy: req.user._id });
     created(res, cls);
   } catch (err) { next(err); }
 };
 
 exports.update = async (req, res, next) => {
   try {
-    const cls = await Class.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const cls = await update('classes', req.params.id, req.body);
     if (!cls) return res.status(404).json({ success: false, message: 'Class not found' });
     ok(res, cls);
   } catch (err) { next(err); }
@@ -35,22 +34,22 @@ exports.update = async (req, res, next) => {
 
 exports.addSection = async (req, res, next) => {
   try {
-    const cls = await Class.findById(req.params.id);
+    const cls = await findById('classes', req.params.id);
     if (!cls) return res.status(404).json({ success: false, message: 'Class not found' });
-    cls.sections.push(req.body);
-    await cls.save();
-    ok(res, cls);
+    const sections = [...(cls.sections || []), { _id: `sec_${Date.now()}`, ...req.body }];
+    const updated = await update('classes', req.params.id, { sections });
+    ok(res, updated);
   } catch (err) { next(err); }
 };
 
 exports.updateSection = async (req, res, next) => {
   try {
-    const cls = await Class.findById(req.params.id);
+    const cls = await findById('classes', req.params.id);
     if (!cls) return res.status(404).json({ success: false, message: 'Class not found' });
-    const section = cls.sections.id(req.params.sectionId);
-    if (!section) return res.status(404).json({ success: false, message: 'Section not found' });
-    Object.assign(section, req.body);
-    await cls.save();
-    ok(res, cls);
+    const sections = (cls.sections || []).map((s) =>
+      s._id === req.params.sectionId ? { ...s, ...req.body } : s
+    );
+    const updated = await update('classes', req.params.id, { sections });
+    ok(res, updated);
   } catch (err) { next(err); }
 };

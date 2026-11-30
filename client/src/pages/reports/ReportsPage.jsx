@@ -111,7 +111,7 @@ export default function ReportsPage() {
                     <XAxis dataKey="area" tick={{ fontSize: 11 }} />
                     <YAxis domain={[0, 4]} tick={{ fontSize: 11 }} />
                     <Tooltip />
-                    <Bar dataKey="avgLevel" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="avgLevel" fill="var(--color-primary-light)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

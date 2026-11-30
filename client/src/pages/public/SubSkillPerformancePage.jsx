@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
+import { useParams, Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import PublicLayout from '../../components/layouts/PublicLayout';
 import { PageLoader } from '../../components/common/Spinner';
 import SkillIcon from '../../components/common/SkillIcon';
@@ -14,9 +14,12 @@ import {
   competitionPerformances,
   classes as classesApi,
   students as studentsApi,
+  assessments as assessmentsApi,
+  skills as skillsApi,
 } from '../../services';
 import { storeFile, getFileDataUrl } from '../../services/indexedDb';
 import { useAuth } from '../../context/AuthContext';
+import { formatDate, LEVEL_LABELS, LEVEL_COLORS } from '../../utils/helpers';
 import {
   ArrowLeft,
   Plus,
@@ -29,6 +32,7 @@ import {
   Image as ImageIcon,
   CheckCircle,
   Award,
+  ClipboardList,
   Calendar,
   User,
   GraduationCap,
@@ -37,6 +41,11 @@ import {
   Download,
   AlertCircle,
   HelpCircle,
+  ChevronDown,
+  Star,
+  ShieldCheck,
+  BookOpen,
+  Users,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -69,22 +78,35 @@ const ACHIEVEMENTS = [
 
 export default function SubSkillPerformancePage() {
   const { areaId, subSkillId } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
+
+  // Get studentId from query params (when accessed from student profile)
+  const studentId = searchParams.get('studentId');
+  const isStudentView = !!studentId;
 
   // Route & Taxonomy state
   const [area, setArea] = useState(null);
   const [subSkill, setSubSkill] = useState(null);
 
-  // Active tab: 'classroom' | 'competition'
-  const [activeTab, setActiveTab] = useState('classroom');
+  // Student assessment data (for student view)
+  const [studentAssessment, setStudentAssessment] = useState(null);
+  const [student, setStudent] = useState(null);
 
-  // Application data
+  // Teacher/admin data (for recording)
+  const [activeTab, setActiveTab] = useState('classroom');
   const [classesList, setClassesList] = useState([]);
   const [allStudents, setAllStudents] = useState([]);
   const [classroomRecords, setClassroomRecords] = useState([]);
   const [competitionRecords, setCompetitionRecords] = useState([]);
+  const [performanceRecords, setPerformanceRecords] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Animation states
+  const [pageLoaded, setPageLoaded] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
 
   // Forms visibility
   const [showClassroomForm, setShowClassroomForm] = useState(false);
@@ -138,36 +160,143 @@ export default function SubSkillPerformancePage() {
   const cpFileInputRef = useRef(null);
   const cpPhotoInputRef = useRef(null);
 
+  // Navigation helpers
+  const navigateBack = useCallback(() => {
+    if (studentId) {
+      navigate(`/profile/student/${studentId}?tab=skills`, {
+        state: location.state?.profileParent ? { profileParent: location.state.profileParent } : undefined,
+      });
+    } else {
+      navigate(`/skills/${areaId}`);
+    }
+  }, [navigate, areaId, studentId, location.state]);
+
   // Load Taxonomy & Entities
   useEffect(() => {
-    const foundArea = findSkillArea(areaId);
-    if (!foundArea) {
-      setLoading(false);
-      return;
+    let cancelled = false;
+    setLoading(true);
+    setArea(null);
+    setSubSkill(null);
+
+    const normalizeName = (name) => String(name || '')
+      .replace(/\s+/g, ' ')
+      .replace(/\s*\(\s*/g, ' (')
+      .replace(/\s*\)/g, ')')
+      .trim()
+      .toLowerCase();
+
+    const loadData = async () => {
+      try {
+        const areasRes = await skillsApi.listAreas();
+        const areasList = areasRes.data?.data || [];
+        const configuredArea = findSkillArea(areaId);
+        const areaRecord = areasList.find((item) => item._id === areaId || item.slug === areaId)
+          || areasList.find((item) => configuredArea && normalizeName(item.name) === normalizeName(configuredArea.name))
+          || null;
+        const config = SKILL_AREAS_CONFIG.find((item) =>
+          (areaRecord && normalizeName(item.name) === normalizeName(areaRecord.name))
+          || item._id === areaId
+        ) || configuredArea;
+        const areaData = areaRecord || config;
+        if (!areaData) return;
+
+        const subSkillsRes = await skillsApi.listSubSkills({ skillArea: areaData._id });
+        const savedSubSkills = subSkillsRes.data?.data || [];
+        const foundArea = {
+          ...(config || {}),
+          ...areaData,
+          _id: areaData._id,
+          subSkills: areaRecord ? savedSubSkills : (config?.subSkills || savedSubSkills),
+        };
+        const foundSub = savedSubSkills.find((item) => item._id === subSkillId || item.slug === subSkillId)
+          || foundArea.subSkills?.find((item) => item._id === subSkillId || item.slug === subSkillId)
+          || findSubSkill(subSkillId, config?._id);
+
+        if (cancelled) return;
+        setArea(foundArea);
+        setSubSkill(foundSub || null);
+        if (!foundSub) return;
+
+        if (studentId) {
+          const [assessmentsRes, studentRes] = await Promise.all([
+            assessmentsApi.list({
+              student: studentId,
+              skillArea: foundArea._id,
+              subSkill: foundSub._id,
+              status: 'approved',
+              limit: 10,
+            }).catch(() => ({ data: { data: [] } })),
+            studentsApi.get(studentId).catch(() => ({ data: { data: null } })),
+          ]);
+          const assessmentsList = assessmentsRes.data?.data || [];
+          if (assessmentsList.length > 0) {
+            const latest = assessmentsList.reduce((prev, curr) =>
+              new Date(curr.assessmentDate) > new Date(prev.assessmentDate) ? curr : prev
+            );
+            if (!cancelled) setStudentAssessment(latest);
+          }
+          if (!cancelled) setStudent(studentRes.data?.data || null);
+        } else {
+          const [clsRes, stuRes] = await Promise.all([
+            classesApi.list().catch(() => ({ data: { data: [] } })),
+            studentsApi.list({ limit: 200 }).catch(() => ({ data: { data: [] } })),
+          ]);
+          if (!cancelled) {
+            setClassesList(clsRes.data?.data || []);
+            setAllStudents(stuRes.data?.data || []);
+            loadRecords(foundArea._id, foundSub._id);
+          }
+        }
+      } catch {
+        const fallbackArea = findSkillArea(areaId);
+        const fallbackSub = fallbackArea && findSubSkill(subSkillId, fallbackArea._id);
+        if (!cancelled) {
+          setArea(fallbackArea);
+          setSubSkill(fallbackSub);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    loadData();
+    return () => { cancelled = true; };
+  }, [areaId, subSkillId, studentId]);
+
+  // Reduced motion detection
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduceMotion(mediaQuery.matches);
+    const handler = (e) => setReduceMotion(e.matches);
+    mediaQuery.addEventListener('change', handler);
+    return () => mediaQuery.removeEventListener('change', handler);
+  }, []);
+
+  // Page load animation trigger
+  useEffect(() => {
+    if (!loading) {
+      const timer = setTimeout(() => setPageLoaded(true), 50);
+      return () => clearTimeout(timer);
     }
-    setArea(foundArea);
+  }, [loading]);
 
-    const foundSub = findSubSkill(subSkillId, foundArea._id);
-    setSubSkill(foundSub);
-
-    Promise.all([
-      classesApi.list().catch(() => ({ data: { data: [] } })),
-      studentsApi.list({ limit: 200 }).catch(() => ({ data: { data: [] } })),
-    ]).then(([clsRes, stuRes]) => {
-      setClassesList(clsRes.data?.data || []);
-      setAllStudents(stuRes.data?.data || []);
-      loadRecords(foundArea._id, foundSub?._id);
-    }).finally(() => setLoading(false));
-  }, [areaId, subSkillId]);
+  const getDelayClass = (index, maxDelay = 20) => {
+    const delay = Math.min(index, maxDelay);
+    return `delay-${delay}`;
+  };
 
   const loadRecords = (arId, subId) => {
     if (!subId) return;
     Promise.all([
-      classroomPerformances.list({ skillArea: arId, subSkill: subId }).catch(() => ({ data: { data: [] } })),
-      competitionPerformances.list({ skillArea: arId, subSkill: subId }).catch(() => ({ data: { data: [] } })),
-    ]).then(([crpRes, cmpRes]) => {
+      classroomPerformances.list({ skillArea: arId, subSkill: subId, limit: 100 }).catch(() => ({ data: { data: [] } })),
+      competitionPerformances.list({ skillArea: arId, subSkill: subId, limit: 100 }).catch(() => ({ data: { data: [] } })),
+      assessmentsApi.list({ skillArea: arId, subSkill: subId, limit: 100 }).catch(() => ({ data: { data: [] } })),
+    ]).then(([crpRes, cmpRes, performanceRes]) => {
       setClassroomRecords(crpRes.data?.data || []);
       setCompetitionRecords(cmpRes.data?.data || []);
+      setPerformanceRecords((performanceRes.data?.data || []).filter(
+        (record) => (record.subSkill?._id || record.subSkill) === subId
+      ));
     });
   };
 
@@ -214,6 +343,20 @@ export default function SubSkillPerformancePage() {
       return true;
     });
   }, [competitionRecords, classFilter, statusFilter, searchQuery]);
+
+  const filteredPerformanceRecords = useMemo(() => {
+    return performanceRecords.filter((record) => {
+      if (classFilter && (record.class?._id || record.class) !== classFilter) return false;
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        const matchesName = (record.student?.name || '').toLowerCase().includes(query);
+        const matchesAdmission = (record.student?.admissionNumber || '').toLowerCase().includes(query);
+        const matchesRemarks = (record.remarks || '').toLowerCase().includes(query);
+        if (!matchesName && !matchesAdmission && !matchesRemarks) return false;
+      }
+      return true;
+    });
+  }, [performanceRecords, classFilter, searchQuery]);
 
   // ── Classroom File & Photo Handlers ─────────────────────────────────────────
   const handleCrFileSelect = (e) => {
@@ -607,14 +750,14 @@ export default function SubSkillPerformancePage() {
           </p>
           <div className="flex items-center justify-center gap-3">
             <Link
-              to="/skills"
+              to={studentId ? `/profile/student/${studentId}?tab=skills` : '/skills'}
               className="px-5 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors shadow-xs"
             >
-              Back to My Skills
+              {studentId ? 'Back to Student Profile' : 'Back to My Skills'}
             </Link>
             {assignedArea && (
               <Link
-                to={`/skills/${assignedArea._id}`}
+                to={studentId ? `/skills/${assignedArea._id}?studentId=${studentId}` : `/skills/${assignedArea._id}`}
                 className="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-colors shadow-xs"
               >
                 Go to {assignedArea.name}
@@ -626,6 +769,11 @@ export default function SubSkillPerformancePage() {
     );
   }
 
+  if (user?.role === 'class_teacher' && user?.assignedClasses?.length > 0) {
+    // Class teachers can access all skill areas but see only their assigned classes' data
+    // Data filtering is handled by the services
+  }
+
   if (!area || !subSkill) {
     return (
       <PublicLayout>
@@ -633,11 +781,235 @@ export default function SubSkillPerformancePage() {
           <h2 className="text-2xl font-bold text-slate-800 mb-4">Sub-Skill Not Found</h2>
           <p className="text-slate-600 mb-6">The requested sub-skill could not be loaded.</p>
           <Link
-            to={`/skills/${areaId}`}
+            to={studentId ? `/profile/student/${studentId}?tab=skills` : `/skills/${areaId}`}
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 transition-colors"
           >
-            <ArrowLeft size={16} /> Back to Sub-Skills
+            <ArrowLeft size={16} /> {studentId ? 'Back to Student Profile' : 'Back to Sub-Skills'}
           </Link>
+        </div>
+      </PublicLayout>
+    );
+  }
+
+  // Student View: Render assessment detail
+  if (isStudentView) {
+    const levelLabels = { 1: 'Beginner', 2: 'Developing', 3: 'Proficient', 4: 'Advanced' };
+    const levelColors = { 
+      1: 'bg-red-100 text-red-700 border-red-200', 
+      2: 'bg-yellow-100 text-yellow-700 border-yellow-200', 
+      3: 'bg-blue-100 text-blue-700 border-blue-200', 
+      4: 'bg-green-100 text-green-700 border-green-200' 
+    };
+    const isStrong = studentAssessment && (studentAssessment.level || 0) >= 3;
+
+    return (
+      <PublicLayout>
+        <div className="bg-slate-50 min-h-screen py-10">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            {/* Breadcrumb Navigation */}
+            <Breadcrumbs
+              items={[
+                { label: 'Skill Areas', to: studentId ? `/profile/student/${studentId}?tab=skills` : '/skills' },
+                { label: area.name, to: studentId ? `/skills/${area._id}?studentId=${studentId}` : `/skills/${area._id}` },
+                { label: subSkill.name },
+                { label: 'Assessment Detail' },
+              ]}
+            />
+
+            {/* Back button */}
+            <div className={`mb-6 ${pageLoaded ? 'animate-entrance-slide' : ''} ${getDelayClass(0)}`} style={{ opacity: pageLoaded ? 1 : 0 }}>
+              <button
+                onClick={navigateBack}
+                className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-blue-600 transition-colors bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-xs btn-press"
+              >
+                <ArrowLeft size={16} />
+                <span>{studentId ? 'Back to Student Profile' : `Back to ${area.name}`}</span>
+              </button>
+            </div>
+
+            {/* Assessment Detail Card */}
+            <div className={`bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden ${pageLoaded ? 'animate-entrance' : ''} ${getDelayClass(1)}`} style={{ opacity: pageLoaded ? 1 : 0 }}>
+              {/* Header */}
+              <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 sm:p-8">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/20">
+                        <SkillIcon iconName={area.icon} emoji={area.emoji} size={14} />
+                        <span>{area.name}</span>
+                      </span>
+                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/20">
+                        Sub-Skill #{subSkill.order}
+                      </span>
+                    </div>
+                    <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                      {subSkill.name}
+                    </h1>
+                    <p className="mt-1 text-blue-100">
+                      {studentAssessment 
+                        ? `Assessed on ${formatDate(studentAssessment.assessmentDate)}`
+                        : 'Not yet assessed'}
+                    </p>
+                  </div>
+                  {studentAssessment && (
+                    <div className="flex items-center gap-3">
+                      <div className={`px-4 py-2 rounded-xl text-center ${levelColors[studentAssessment.level] || 'bg-slate-100 text-slate-700 border-slate-200'} shadow-lg`}>
+                        <div className="text-3xl font-extrabold">L{studentAssessment.level}</div>
+                        <div className="text-xs font-medium uppercase tracking-wider">
+                          {levelLabels[studentAssessment.level] || 'Unknown'}
+                        </div>
+                      </div>
+                      {isStrong && (
+                        <div className="flex items-center gap-1 px-3 py-2 bg-amber-500/20 text-amber-300 rounded-xl border border-amber-500/30">
+                          <Star size={18} />
+                          <span className="font-bold">Strong</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Content */}
+              <div className="p-6 sm:p-8 space-y-6">
+                {/* Assessment Info Grid */}
+                {studentAssessment && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Academic Year</p>
+                      <p className="font-medium text-slate-800">
+                        {studentAssessment.academicYear
+                          ? (typeof studentAssessment.academicYear === 'string'
+                              ? studentAssessment.academicYear.replace('year_', '').replace('_', '-')
+                              : String(studentAssessment.academicYear))
+                          : '—'}
+                      </p>
+                    </div>
+                    <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Term</p>
+                      <p className="font-medium text-slate-800">
+                        {studentAssessment.term
+                          ? (typeof studentAssessment.term === 'string'
+                              ? studentAssessment.term.replace('term_', 'Term ')
+                              : String(studentAssessment.term))
+                          : '—'}
+                      </p>
+                    </div>
+                    <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Assessment Date</p>
+                      <p className="font-medium text-slate-800">
+                        {studentAssessment.assessmentDate ? formatDate(studentAssessment.assessmentDate) : '—'}
+                      </p>
+                    </div>
+                    <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Status</p>
+                      <p className="font-medium text-slate-800">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${
+                          isStrong ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
+                        }`}>
+                          {isStrong ? 'Strong (Level 3+)' : 'Assessed'}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Teacher Remarks */}
+                <div className={`rounded-xl p-5 border ${
+                  studentAssessment?.remarks 
+                    ? 'bg-blue-50 border-blue-200' 
+                    : 'bg-slate-50 border-slate-200'
+                }`}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <ShieldCheck size={18} className="text-blue-600" />
+                    <h3 className="font-semibold text-slate-800">Teacher Remarks</h3>
+                  </div>
+                  {studentAssessment?.remarks ? (
+                    <p className="text-slate-700 whitespace-pre-wrap leading-relaxed">
+                      {studentAssessment.remarks}
+                    </p>
+                  ) : (
+                    <p className="text-slate-400 italic">No teacher remarks provided for this assessment.</p>
+                  )}
+                </div>
+
+                {/* Evidence Files */}
+                {studentAssessment?.evidence?.length > 0 && (
+                  <div className="rounded-xl p-5 bg-slate-50 border border-slate-200">
+                    <div className="flex items-center gap-2 mb-3">
+                      <FileText size={18} className="text-blue-600" />
+                      <h3 className="font-semibold text-slate-800">Supporting Evidence</h3>
+                    </div>
+                    <div className="space-y-2">
+                      {studentAssessment.evidence.map((att, idx) => (
+                        <a
+                          key={idx}
+                          href={att.dataUrl}
+                          download={att.name}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-3 px-4 py-3 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-blue-200 transition-colors btn-press"
+                        >
+                          <div className="p-2 bg-teal-50 rounded-lg">
+                            <FileText className="w-5 h-5 text-teal-600" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-slate-800 truncate">{att.name}</p>
+                            <p className="text-xs text-slate-500">
+                              {(att.size / 1024).toFixed(1)} KB · {att.type}
+                            </p>
+                            {att.description && (
+                              <p className="text-xs text-slate-400 truncate mt-0.5">{att.description}</p>
+                            )}
+                          </div>
+                          <Download className="w-5 h-5 text-slate-400" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Student Info */}
+                {student && (
+                  <div className="rounded-xl p-5 bg-slate-50 border border-slate-200">
+                    <div className="flex items-center gap-2 mb-3">
+                      <User size={18} className="text-slate-600" />
+                      <h3 className="font-semibold text-slate-800">Student Information</h3>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                      <div>
+                        <p className="text-slate-500 text-xs uppercase tracking-wider">Name</p>
+                        <p className="font-medium text-slate-800">{student.name}</p>
+                      </div>
+                      <div>
+                        <p className="text-slate-500 text-xs uppercase tracking-wider">Admission No.</p>
+                        <p className="font-medium text-slate-800">{student.admissionNumber || '—'}</p>
+                      </div>
+                      <div>
+                        <p className="text-slate-500 text-xs uppercase tracking-wider">Class</p>
+                        <p className="font-medium text-slate-800">{student.class?.name || '—'}</p>
+                      </div>
+                      <div>
+                        <p className="text-slate-500 text-xs uppercase tracking-wider">Academic Year</p>
+                        <p className="font-medium text-slate-800">{student.academicYear?.label || '—'}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Not Assessed State */}
+                {!studentAssessment && (
+                  <div className="text-center py-12 bg-slate-50 rounded-xl border-2 border-dashed border-slate-300">
+                    <AlertCircle className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold text-slate-700 mb-2">Not Yet Assessed</h3>
+                    <p className="text-slate-500 max-w-md mx-auto">
+                      This sub-skill has not been assessed for this student yet. Assessments will appear here once a teacher evaluates this skill area.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </PublicLayout>
     );
@@ -650,9 +1022,9 @@ export default function SubSkillPerformancePage() {
           {/* Breadcrumb Navigation (Module 3) */}
           <Breadcrumbs
             items={[
-              { label: 'Skill Areas', to: '/skills' },
-              { label: area.name, to: `/skills/${area._id}` },
-              { label: subSkill.name, to: `/skills/${area._id}/${subSkill._id}` },
+              { label: 'Skill Areas', to: studentId ? `/profile/student/${studentId}?tab=skills` : '/skills' },
+              { label: area.name, to: studentId ? `/skills/${area._id}?studentId=${studentId}` : `/skills/${area._id}` },
+              { label: subSkill.name, to: studentId ? `/skills/${area._id}/${subSkill._id}?studentId=${studentId}` : `/skills/${area._id}/${subSkill._id}` },
               { label: 'Performance Tracking' },
             ]}
           />
@@ -660,11 +1032,11 @@ export default function SubSkillPerformancePage() {
           {/* Back button */}
           <div className="mb-6">
             <button
-              onClick={() => navigate(`/skills/${area._id}`)}
+              onClick={navigateBack}
               className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-blue-600 transition-colors bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-xs"
             >
               <ArrowLeft size={16} />
-              <span>Back to {area.name}</span>
+              <span>{studentId ? 'Back to Student Profile' : `Back to ${area.name}`}</span>
             </button>
           </div>
 
@@ -672,14 +1044,14 @@ export default function SubSkillPerformancePage() {
           <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm mb-8 relative overflow-hidden">
             <div
               className="absolute top-0 left-0 bottom-0 w-2.5"
-              style={{ backgroundColor: area.color || '#2563eb' }}
+              style={{ backgroundColor: 'var(--color-primary-light)' }}
             />
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pl-2">
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span
                     className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold text-white shadow-xs"
-                    style={{ backgroundColor: area.color || '#2563eb' }}
+                    style={{ backgroundColor: 'var(--color-primary-light)' }}
                   >
                     <SkillIcon iconName={area.icon} emoji={area.emoji} size={14} />
                     <span>{area.name}</span>
@@ -687,6 +1059,12 @@ export default function SubSkillPerformancePage() {
                   <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
                     Sub-Skill #{subSkill.order}
                   </span>
+                  {user?.role === 'class_teacher' && user?.assignedClasses?.length > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">
+                      <Users size={12} />
+                      <span>Class Teacher View</span>
+                    </span>
+                  )}
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                   {subSkill.name} — Performance Tracking
@@ -705,6 +1083,10 @@ export default function SubSkillPerformancePage() {
                 <div className="bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl text-center">
                   <span className="text-xs text-amber-700 font-medium block">Competition</span>
                   <strong className="text-lg font-bold text-amber-900">{competitionRecords.length}</strong>
+                </div>
+                <div className="bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl text-center">
+                  <span className="text-xs text-emerald-700 font-medium block">Performance</span>
+                  <strong className="text-lg font-bold text-emerald-900">{performanceRecords.length}</strong>
                 </div>
               </div>
             </div>
@@ -739,6 +1121,21 @@ export default function SubSkillPerformancePage() {
               <span>2. Competition Performance</span>
               <span className="ml-1.5 px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800">
                 {competitionRecords.length}
+              </span>
+            </button>
+
+            <button
+              onClick={() => { setActiveTab('performance'); setShowClassroomForm(false); setShowCompetitionForm(false); }}
+              className={`flex items-center gap-2 px-6 py-3.5 text-sm font-bold border-b-2 transition-all ${
+                activeTab === 'performance'
+                  ? 'border-emerald-600 text-emerald-700'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <ClipboardList size={18} />
+              <span>3. Performance</span>
+              <span className="ml-1.5 px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-800">
+                {performanceRecords.length}
               </span>
             </button>
           </div>
@@ -1823,6 +2220,62 @@ export default function SubSkillPerformancePage() {
                   </div>
                 )}
               </div>
+            </div>
+          )}
+
+          {activeTab === 'performance' && (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-6 py-4 border-b border-slate-100">
+                <h3 className="font-bold text-slate-900 text-base">
+                  Student Performance Records ({filteredPerformanceRecords.length})
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Skill assessments recorded for {subSkill.name}.
+                </p>
+              </div>
+
+              {filteredPerformanceRecords.length === 0 ? (
+                <EmptyState
+                  title="No Performance Records Found"
+                  description="No student assessments are recorded for this sub-skill."
+                />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+                      <tr>
+                        <th className="px-4 py-3 text-left">Student</th>
+                        <th className="px-4 py-3 text-left">Class</th>
+                        <th className="px-4 py-3 text-left">Level</th>
+                        <th className="px-4 py-3 text-left">Status</th>
+                        <th className="px-4 py-3 text-left">Assessment Date</th>
+                        <th className="px-4 py-3 text-left">Remarks</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredPerformanceRecords.map((record) => (
+                        <tr key={record._id} className="hover:bg-slate-50">
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-slate-900">{record.student?.name || '—'}</p>
+                            <p className="text-xs text-slate-400">{record.student?.admissionNumber || '—'}</p>
+                          </td>
+                          <td className="px-4 py-3 text-slate-700">
+                            {record.class?.name || record.student?.class?.name || '—'}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${LEVEL_COLORS[record.level] || 'bg-slate-100 text-slate-700'}`}>
+                              L{record.level} — {LEVEL_LABELS[record.level] || 'Unrated'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-slate-700">{record.status || '—'}</td>
+                          <td className="px-4 py-3 text-slate-500">{formatDate(record.assessmentDate)}</td>
+                          <td className="px-4 py-3 text-slate-600">{record.remarks || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
 

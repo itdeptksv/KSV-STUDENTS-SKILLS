@@ -1,0 +1,1151 @@
+/* ═══════════════════════════════════════════════════════════════
+   KANCHI SANKARA SCHOOLS — AUDITORIUM GALLERY STAGE THEME
+   Palette:
+     Royal Navy Blue : #061B49
+     Deep Navy       : #031332
+     Royal Blue      : #082B68
+     Luxury Gold     : #FFC629
+     Warm Gold       : #FFD978
+     Cream White     : #FFF8E8
+     Pure White      : #FFFFFF
+   ═══════════════════════════════════════════════════════════════ */
+
+.gal-stage {
+  position: relative;
+  min-height: calc(100vh - 5rem);
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background-color: #031332;
+  /* Pleated royal-blue velvet curtain backdrop */
+  background-image:
+    radial-gradient(ellipse 68% 42% at 50% 17%, rgba(255, 224, 130, 0.32) 0%, rgba(255, 198, 41, 0.14) 38%, transparent 72%),
+    radial-gradient(ellipse 90% 60% at 50% 45%, rgba(8, 43, 104, 0.65) 0%, rgba(3, 19, 50, 0.94) 85%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(3, 19, 50, 0.88) 0px,
+      rgba(8, 43, 104, 0.48) 18px,
+      rgba(22, 74, 160, 0.34) 30px,
+      rgba(6, 27, 73, 0.72) 46px,
+      rgba(2, 12, 34, 0.92) 60px
+    );
+  color: #FFFFFF;
+}
+
+/* Soft velvet vignette around the perimeter */
+.gal-stage__vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 95% 85% at 50% 42%, transparent 45%, rgba(2, 10, 28, 0.72) 100%),
+    linear-gradient(180deg, rgba(2, 10, 28, 0.55) 0%, transparent 16%, transparent 76%, rgba(2, 10, 28, 0.5) 100%);
+}
+
+/* ── Top Golden Decorative Drapes & Spotlights ── */
+.gal-valance {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 112px;
+  pointer-events: none;
+  z-index: 6;
+  overflow: hidden;
+}
+
+.gal-valance__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+}
+
+/* Diagonal spotlight beams from top lights */
+.gal-beams {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 460px;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.gal-beam {
+  position: absolute;
+  top: 12px;
+  width: 340px;
+  height: 440px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 243, 196, 0.34) 0%,
+    rgba(255, 217, 120, 0.14) 45%,
+    rgba(255, 198, 41, 0) 100%
+  );
+  clip-path: polygon(44% 0%, 56% 0%, 100% 100%, 0% 100%);
+  filter: blur(8px);
+  transform-origin: top center;
+  opacity: 0.72;
+}
+
+.gal-beam--l1 { left: 10%; transform: rotate(-18deg); }
+.gal-beam--l2 { left: 26%; transform: rotate(-8deg); opacity: 0.58; }
+.gal-beam--r2 { right: 26%; transform: rotate(8deg); opacity: 0.58; }
+.gal-beam--r1 { right: 10%; transform: rotate(18deg); }
+
+/* ── Left & Right Royal-Blue Side Curtains ── */
+.gal-curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: clamp(64px, 8.5vw, 140px);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.gal-curtain--left { left: 0; }
+.gal-curtain--right { right: 0; transform: scaleX(-1); }
+
+.gal-curtain__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(8px 0 20px rgba(0, 0, 0, 0.7));
+}
+
+/* ── Floating Golden Sparkle Motes ── */
+.gal-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.gal-sparkle {
+  position: absolute;
+  color: #FFD978;
+  filter: drop-shadow(0 0 6px rgba(255, 198, 41, 0.85));
+  animation: gal-twinkle 3.6s ease-in-out infinite;
+}
+
+@keyframes gal-twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.85) translateY(0); }
+  50% { opacity: 1; transform: scale(1.15) translateY(-3px); }
+}
+
+/* ── Traditional Hanging School Banners (Left & Right) ── */
+.gal-banner {
+  position: absolute;
+  top: 140px;
+  width: 146px;
+  z-index: 4;
+  pointer-events: none;
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.72));
+  animation: gal-banner-sway 7s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.gal-banner--left { left: clamp(18px, 2vw, 40px); }
+.gal-banner--right { right: clamp(18px, 2vw, 40px); animation-delay: -3.5s; }
+
+@keyframes gal-banner-sway {
+  0%, 100% { transform: rotate(-0.5deg); }
+  50% { transform: rotate(0.5deg); }
+}
+
+.gal-banner__rod {
+  position: relative;
+  height: 7px;
+  margin: 0 -7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FFF3C4 0%, #FFC629 45%, #8F6106 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+}
+
+.gal-banner__rod::before,
+.gal-banner__rod::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: radial-gradient(circle at 35% 35%, #FFF8E8, #FFC629 55%, #8F6106 100%);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+.gal-banner__rod::before { left: -4px; }
+.gal-banner__rod::after { right: -4px; }
+
+.gal-banner__cords {
+  width: 100%;
+  height: 22px;
+  display: block;
+}
+
+.gal-banner__body {
+  position: relative;
+  padding: 16px 10px 32px;
+  background: linear-gradient(180deg, #FFFDF7 0%, #FFF8E8 62%, #EFE2C0 100%);
+  border: 2px solid #FFC629;
+  border-bottom: none;
+  clip-path: polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: inset 0 0 18px rgba(255, 198, 41, 0.22);
+}
+
+.gal-banner__body::before {
+  content: '';
+  position: absolute;
+  inset: 4px 4px 12px;
+  border: 1px solid rgba(184, 134, 11, 0.55);
+  clip-path: polygon(0 0, 100% 0, 100% 89%, 50% 100%, 0 89%);
+  pointer-events: none;
+}
+
+.gal-banner__crest {
+  background: #FFFFFF;
+  border: 2px solid #D49B1A;
+  padding: 3px;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 12px rgba(6, 27, 73, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.gal-banner__crest--seal {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+}
+
+.gal-banner__crest--shield {
+  width: 82px;
+  height: 84px;
+  border-radius: 12px;
+}
+
+.gal-banner__title {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  color: #061B49;
+}
+
+.gal-banner__loc {
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #061B49, #082B68);
+  border: 1px solid #FFC629;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #FFD978;
+  white-space: nowrap;
+}
+
+.gal-banner__lamp {
+  margin-top: 10px;
+  width: 44px;
+  height: 52px;
+  opacity: 0.32;
+}
+
+/* ── Wooden Stage Flooring & Glossy Reflection ── */
+.gal-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 128px;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.gal-floor__deck {
+  position: absolute;
+  inset: 0;
+  background:
+    /* Glossy golden spotlight pools on the floor */
+    radial-gradient(ellipse 20% 52% at 24% 38%, rgba(255, 224, 130, 0.48) 0%, rgba(255, 198, 41, 0.14) 55%, transparent 80%),
+    radial-gradient(ellipse 24% 56% at 50% 34%, rgba(255, 232, 160, 0.56) 0%, rgba(255, 198, 41, 0.16) 55%, transparent 80%),
+    radial-gradient(ellipse 20% 52% at 76% 38%, rgba(255, 224, 130, 0.48) 0%, rgba(255, 198, 41, 0.14) 55%, transparent 80%),
+    /* Gloss reflection sheen */
+    linear-gradient(180deg, rgba(16, 48, 108, 0.35) 0%, rgba(164, 98, 36, 0.4) 18%, rgba(122, 64, 18, 0.92) 55%, #4A2207 100%),
+    /* Perspective wood grain planks */
+    repeating-linear-gradient(
+      90deg,
+      rgba(56, 24, 4, 0.42) 0px,
+      rgba(166, 98, 34, 0.25) 2px,
+      rgba(196, 122, 48, 0.18) 46px,
+      rgba(56, 24, 4, 0.45) 48px
+    );
+  border-top: 2px solid rgba(255, 217, 120, 0.35);
+  box-shadow: inset 0 14px 28px rgba(0, 0, 0, 0.48);
+}
+
+.gal-floor__deck::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18px;
+  background: linear-gradient(180deg, #8F4F18 0%, #592B08 55%, #341602 100%);
+  border-top: 1px solid rgba(255, 217, 120, 0.45);
+}
+
+/* ── Floor Par-Can Spotlights & Flower Garlands ── */
+.gal-stage-par {
+  position: absolute;
+  bottom: 34px;
+  width: 56px;
+  height: 56px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.gal-stage-par--left { left: clamp(6px, 1vw, 18px); }
+.gal-stage-par--right { right: clamp(6px, 1vw, 18px); transform: scaleX(-1); }
+
+.gal-flowers-corner {
+  position: absolute;
+  bottom: 24px;
+  width: clamp(90px, 10vw, 146px);
+  height: auto;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.gal-flowers-corner--left { left: clamp(32px, 3.8vw, 64px); }
+.gal-flowers-corner--right { right: clamp(32px, 3.8vw, 64px); transform: scaleX(-1); }
+
+.gal-flowers-edge {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 52px;
+  pointer-events: none;
+  z-index: 7;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 12px;
+}
+
+.gal-flowers-edge__cluster {
+  height: 48px;
+  width: auto;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+}
+
+.gal-flowers-edge__center {
+  height: 52px;
+  width: auto;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+}
+
+/* ── Foreground Stage Content Container ── */
+.gal-content {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 76px 20px 118px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Selected Album Header (inside an opened album) ── */
+.gal-album-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.gal-album-title {
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+  line-height: 1.15;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF8E8 50%, #FFD978 90%, #FFC629 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 10px rgba(3, 19, 50, 0.9));
+  margin: 0;
+}
+
+.gal-subtitle {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: rgba(255, 248, 232, 0.86);
+  max-width: 560px;
+  text-shadow: 0 1px 6px rgba(3, 19, 50, 0.9);
+}
+
+/* Back to Class Selection Button */
+.gal-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #031332 0%, #061B49 60%, #082B68 100%);
+  border: 1.5px solid #FFC629;
+  color: #FFF8E8;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 6px 18px rgba(3, 19, 50, 0.72),
+    0 0 14px rgba(255, 198, 41, 0.3),
+    inset 0 1px 0 rgba(255, 248, 232, 0.16);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+}
+
+.gal-back-btn__icon {
+  color: #FFD978;
+  transition: transform 0.22s ease;
+}
+
+.gal-back-btn:hover {
+  transform: translateY(-2px);
+  border-color: #FFD978;
+  color: #FFD978;
+  box-shadow:
+    0 10px 24px rgba(3, 19, 50, 0.82),
+    0 0 22px rgba(255, 198, 41, 0.55);
+}
+
+.gal-back-btn:hover .gal-back-btn__icon {
+  transform: translateX(-3px);
+}
+
+.gal-back-btn:focus-visible {
+  outline: 2px solid #FFD978;
+  outline-offset: 3px;
+}
+
+/* ── Search Bar + Top Bar ── */
+.gal-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.gal-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.gal-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.gal-search-burst {
+  width: 24px;
+  height: 30px;
+  flex-shrink: 0;
+  margin-left: -30px;
+  filter: drop-shadow(0 0 6px rgba(255, 198, 41, 0.65));
+}
+
+.gal-search {
+  position: relative;
+  width: 100%;
+  max-width: 325px;
+}
+
+.gal-search__icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #FFFFFF;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.gal-search__input {
+  width: 100%;
+  padding: 10px 18px 10px 44px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, rgba(3, 19, 50, 0.88) 0%, rgba(6, 27, 73, 0.82) 100%);
+  border: 1.5px solid rgba(255, 248, 232, 0.72);
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  outline: none;
+  box-shadow:
+    0 6px 20px rgba(3, 19, 50, 0.65),
+    0 0 14px rgba(255, 217, 120, 0.16),
+    inset 0 1px 4px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+}
+
+.gal-search__input::placeholder {
+  color: rgba(255, 248, 232, 0.72);
+}
+
+.gal-search__input:hover {
+  border-color: #FFD978;
+  box-shadow:
+    0 8px 24px rgba(3, 19, 50, 0.75),
+    0 0 18px rgba(255, 198, 41, 0.3);
+}
+
+.gal-search__input:focus {
+  border-color: #FFC629;
+  box-shadow:
+    0 8px 26px rgba(3, 19, 50, 0.85),
+    0 0 0 3px rgba(255, 198, 41, 0.24),
+    0 0 22px rgba(255, 198, 41, 0.42);
+}
+
+/* ── Category Filter Pills ── */
+.gal-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 3px 2px 6px;
+}
+
+.gal-chip {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1.25px solid rgba(255, 198, 41, 0.78);
+  background: linear-gradient(180deg, rgba(8, 43, 104, 0.86) 0%, rgba(3, 19, 50, 0.94) 100%);
+  color: #FFFFFF;
+  box-shadow:
+    0 4px 12px rgba(3, 19, 50, 0.55),
+    0 0 8px rgba(255, 198, 41, 0.14);
+  transition: transform 0.2s ease, background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, color 0.22s ease;
+}
+
+.gal-chip:hover {
+  transform: translateY(-1px);
+  border-color: #FFD978;
+  box-shadow:
+    0 6px 16px rgba(3, 19, 50, 0.68),
+    0 0 14px rgba(255, 198, 41, 0.36);
+}
+
+.gal-chip--active {
+  background: linear-gradient(135deg, #FFD978 0%, #FFC629 52%, #E6A810 100%);
+  border-color: #FFF8E8;
+  color: #031332;
+  font-weight: 700;
+  box-shadow:
+    0 6px 18px rgba(3, 19, 50, 0.6),
+    0 0 18px rgba(255, 198, 41, 0.62);
+}
+
+.gal-chip--active:hover {
+  color: #031332;
+  border-color: #FFFFFF;
+}
+
+.gal-chip:focus-visible {
+  outline: 2px solid #FFD978;
+  outline-offset: 2px;
+}
+
+/* ── Gallery Album Cards Grid ── */
+.gal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px;
+  align-items: stretch;
+}
+
+/* Luxury Illuminated Exhibition Panel Card */
+.gal-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+  border-radius: 18px;
+  padding: 2px;
+  background: linear-gradient(135deg, #FFF3C4 0%, #FFC629 28%, #B8860B 55%, #FFD978 82%, #FFF8E8 100%);
+  box-shadow:
+    0 18px 38px rgba(2, 10, 28, 0.72),
+    0 0 22px rgba(255, 198, 41, 0.34),
+    0 6px 14px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+
+.gal-card::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -24px;
+  height: 20px;
+  background: radial-gradient(ellipse at center, rgba(255, 217, 120, 0.24) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.gal-card:hover {
+  transform: translateY(-6px) scale(1.012);
+  box-shadow:
+    0 24px 48px rgba(2, 10, 28, 0.84),
+    0 0 34px rgba(255, 198, 41, 0.58),
+    0 0 12px rgba(255, 248, 232, 0.35);
+}
+
+.gal-card:focus-visible {
+  outline: 2px solid #FFD978;
+  outline-offset: 4px;
+}
+
+.gal-card__inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #FFF8E8;
+}
+
+/* Card Header */
+.gal-card__header {
+  position: relative;
+  background: linear-gradient(135deg, #031332 0%, #082B68 50%, #061B49 100%);
+  padding: 13px 18px 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+}
+
+/* Subtle glossy sheen across header */
+.gal-card__header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.08) 0%, transparent 45%, rgba(255, 217, 120, 0.08) 100%);
+  pointer-events: none;
+}
+
+.gal-card__logos {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gal-card__logo-seal {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1.5px solid #FFD978;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+}
+
+.gal-card__logo-divider {
+  width: 1.5px;
+  height: 36px;
+  background: linear-gradient(180deg, transparent 0%, #FFD978 50%, transparent 100%);
+  flex-shrink: 0;
+}
+
+.gal-card__logo-shield {
+  width: 42px;
+  height: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1.5px solid rgba(255, 217, 120, 0.85);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+}
+
+.gal-card__school {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.gal-card__school-title {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(0.76rem, 1.3vw, 0.94rem);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.18;
+  color: #FFFFFF;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+.gal-card__loc-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 5px;
+}
+
+.gal-card__loc-line {
+  flex: 1;
+  max-width: 34px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #FFC629);
+}
+
+.gal-card__loc-line--right {
+  background: linear-gradient(90deg, #FFC629, transparent);
+}
+
+.gal-card__loc-pill {
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #031332 0%, #082B68 100%);
+  border: 1px solid #FFC629;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #FFD978;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+/* Curved golden wave divider at bottom of card header */
+.gal-card__wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 22px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.gal-card__wave svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Card Body */
+.gal-card__body {
+  position: relative;
+  flex: 1;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FFF8E8 100%);
+  padding: 14px 18px 18px;
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  overflow: hidden;
+}
+
+/* Subtle navy-and-gold bottom-right corner flourish on card body */
+.gal-card__corner-swoosh {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 120px;
+  height: 44px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gal-card__thumb-wrap {
+  position: relative;
+  z-index: 1;
+  width: 42%;
+  max-width: 185px;
+  min-width: 132px;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1.5px solid rgba(6, 27, 73, 0.14);
+  box-shadow: 0 6px 16px rgba(6, 27, 73, 0.14);
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.gal-card__thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gal-card:hover .gal-card__thumb {
+  transform: scale(1.06);
+}
+
+.gal-card__thumb-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: linear-gradient(145deg, #F8FAFC 0%, #E8EFF8 100%);
+  color: #082B68;
+}
+
+.gal-card__privacy {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(3, 19, 50, 0.82);
+  border: 1px solid rgba(255, 198, 41, 0.7);
+  color: #FFD978;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.gal-card__info {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 2px;
+}
+
+.gal-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gal-card__title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.28;
+  color: #061B49;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.2s ease;
+}
+
+.gal-card:hover .gal-card__title {
+  color: #082B68;
+}
+
+.gal-card__count {
+  flex-shrink: 0;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #061B49 0%, #082B68 100%);
+  border: 1px solid rgba(255, 198, 41, 0.55);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(6, 27, 73, 0.28);
+}
+
+.gal-card__desc {
+  margin: 6px 0 0;
+  font-size: 0.79rem;
+  line-height: 1.45;
+  color: #334155;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gal-card__divider {
+  height: 1.5px;
+  width: 100%;
+  margin: 12px 0 10px;
+  background: linear-gradient(90deg, #FFC629 0%, #FFD978 55%, rgba(255, 198, 41, 0.15) 100%);
+  border-radius: 2px;
+}
+
+.gal-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gal-card__cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #061B49;
+}
+
+.gal-card__cat-icon {
+  color: #082B68;
+  flex-shrink: 0;
+}
+
+.gal-card__cat-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gal-card__arrow {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #061B49;
+  border: 1.5px solid #FFC629;
+  color: #FFD978;
+  box-shadow: 0 3px 8px rgba(6, 27, 73, 0.25);
+  transition: transform 0.22s ease, background-color 0.22s ease, color 0.22s ease;
+}
+
+.gal-card:hover .gal-card__arrow {
+  background: linear-gradient(135deg, #FFD978 0%, #FFC629 100%);
+  color: #031332;
+  transform: translateX(3px);
+}
+
+/* ── Album Items Grid (inside an opened album) ── */
+.gal-items-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.gal-item-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 198, 41, 0.72);
+  background: linear-gradient(180deg, #FFFDF8 0%, #FFF8E8 100%);
+  box-shadow:
+    0 12px 26px rgba(2, 10, 28, 0.6),
+    0 0 14px rgba(255, 198, 41, 0.2);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.gal-item-card:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 18px 34px rgba(2, 10, 28, 0.75),
+    0 0 22px rgba(255, 198, 41, 0.42);
+}
+
+/* ── Empty State & Loading Skeletons on Stage ── */
+.gal-empty {
+  margin-top: 12px;
+  padding: 52px 24px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(6, 27, 73, 0.76) 0%, rgba(3, 19, 50, 0.88) 100%);
+  border: 1.5px solid rgba(255, 198, 41, 0.5);
+  box-shadow: 0 16px 36px rgba(2, 10, 28, 0.65), 0 0 20px rgba(255, 198, 41, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.gal-empty__icon {
+  color: #FFD978;
+  margin-bottom: 12px;
+  opacity: 0.9;
+}
+
+.gal-empty__title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #FFF8E8;
+  margin: 0;
+}
+
+.gal-empty__desc {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: rgba(255, 248, 232, 0.75);
+  max-width: 380px;
+}
+
+.gal-skeleton {
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 198, 41, 0.4);
+  background: linear-gradient(145deg, rgba(6, 27, 73, 0.7) 0%, rgba(3, 19, 50, 0.82) 100%);
+  overflow: hidden;
+  padding: 18px;
+}
+
+/* ── Responsive Breakpoints ── */
+@media (max-width: 1360px) {
+  .gal-banner {
+    width: 122px;
+    top: 148px;
+  }
+  .gal-banner--left { left: 10px; }
+  .gal-banner--right { right: 10px; }
+  .gal-banner__crest--seal {
+    width: 68px;
+    height: 68px;
+  }
+  .gal-banner__crest--shield {
+    width: 68px;
+    height: 70px;
+  }
+  .gal-content {
+    max-width: 980px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .gal-banner {
+    display: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .gal-items-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .gal-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .gal-curtain {
+    width: 44px;
+    opacity: 0.85;
+  }
+  .gal-flowers-corner,
+  .gal-stage-par {
+    display: none;
+  }
+  .gal-content {
+    padding: 58px 16px 96px;
+  }
+  .gal-search-burst {
+    display: none;
+  }
+  .gal-search {
+    max-width: 100%;
+  }
+  .gal-items-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .gal-valance {
+    height: 76px;
+  }
+  .gal-content {
+    padding: 48px 12px 86px;
+  }
+  .gal-card__header {
+    padding: 10px 12px 20px;
+    gap: 8px;
+  }
+  .gal-card__logo-seal {
+    width: 34px;
+    height: 34px;
+  }
+  .gal-card__logo-shield {
+    width: 32px;
+    height: 34px;
+  }
+  .gal-card__body {
+    flex-direction: column;
+    padding: 12px 14px 16px;
+    gap: 12px;
+  }
+  .gal-card__thumb-wrap {
+    width: 100%;
+    max-width: none;
+  }
+  .gal-flowers-edge__cluster {
+    height: 34px;
+  }
+  .gal-flowers-edge__center {
+    height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gal-sparkle,
+  .gal-banner {
+    animation: none !important;
+  }
+  .gal-card,
+  .gal-card__thumb,
+  .gal-card__arrow,
+  .gal-chip,
+  .gal-back-btn,
+  .gal-item-card {
+    transition: none !important;
+  }
+}

@@ -1,6 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './routes/ProtectedRoute';
 
@@ -34,10 +33,7 @@ import CompetitionsAdminPage from './pages/admin/CompetitionsAdminPage';
 import GalleryAdminPage from './pages/admin/GalleryAdminPage';
 import ReportsPage from './pages/reports/ReportsPage';
 import AcademicsDashboardPage from './pages/academics/AcademicsDashboardPage';
-import AnnouncementsPage from './pages/admin/AnnouncementsPage';
 import SettingsPage from './pages/admin/SettingsPage';
-import { announcements as annApi } from './services';
-import { formatDate } from './utils/helpers';
 
 const ADMIN = ['admin'];
 const TEACHERS = ['admin', 'class_teacher', 'skill_teacher'];
@@ -57,27 +53,11 @@ function RoleDashboard() {
   return <AdminDashboard />;
 }
 
-function AnnouncementsPublicPage() {
-  const [items, setItems] = useState([]);
-  useEffect(() => { annApi.list().then((r) => setItems(r.data.data || [])).catch(() => {}); }, []);
-  return (
-    <PublicLayout>
-      <div className="max-w-4xl mx-auto px-4 py-12">
-        <h1 className="text-3xl font-bold text-[#1e3a5f] mb-6">Announcements</h1>
-        {items.length === 0 ? <p className="text-slate-400">No announcements at this time.</p> : (
-          <div className="space-y-4">
-            {items.map((a) => (
-              <div key={a._id} className="bg-white rounded-xl border border-slate-200 p-5">
-                <h3 className="font-semibold text-slate-800 mb-1">{a.title}</h3>
-                <p className="text-sm text-slate-600">{a.content}</p>
-                <p className="text-xs text-slate-400 mt-2">{formatDate(a.createdAt)}</p>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </PublicLayout>
-  );
+function AppThemeScope({ children }) {
+  const { pathname } = useLocation();
+  const isStudentProfile = /^\/profile\/student\/[^/]+\/?$/.test(pathname);
+
+  return <div className={isStudentProfile ? '' : 'app-theme'}>{children}</div>;
 }
 
 function DashboardRoutes() {
@@ -94,7 +74,6 @@ function DashboardRoutes() {
           <Route path="academic" element={<ProtectedRoute roles={ADMIN}><AcademicPage /></ProtectedRoute>} />
           <Route path="academics" element={<ProtectedRoute roles={TEACHERS}><AcademicsDashboardPage /></ProtectedRoute>} />
           <Route path="settings" element={<ProtectedRoute roles={ADMIN}><SettingsPage /></ProtectedRoute>} />
-          <Route path="announcements" element={<ProtectedRoute roles={ADMIN}><AnnouncementsPage /></ProtectedRoute>} />
           <Route path="students" element={<ProtectedRoute roles={['admin', 'class_teacher']}><StudentsPage /></ProtectedRoute>} />
           <Route path="skills" element={<ProtectedRoute roles={ADMIN}><SkillsAdminPage /></ProtectedRoute>} />
           <Route path="assessments" element={<ProtectedRoute roles={TEACHERS}><AssessmentsPage /></ProtectedRoute>} />
@@ -113,28 +92,29 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Toaster position="top-right" toastOptions={{ duration: 3000 }} />
-        <Routes>
-          <Route path="/" element={<RootRedirect />} />
-          <Route path="/home" element={<PublicLayout><HomePage /></PublicLayout>} />
-          <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />
-          <Route path="/skills" element={<SkillsPage />} />
-          <Route path="/skills/:areaId" element={<CategorySubSkillsPage />} />
-          <Route path="/skills/:areaId/:subSkillId" element={<SubSkillPerformancePage />} />
-          <Route path="/competitions" element={<CompetitionsPage />} />
-          <Route path="/gallery" element={<GalleryPage />} />
-          <Route path="/profile" element={<ClassSelectionPage />} />
-          <Route path="/profile/class/:classId" element={<ClassSelectionPage />} />
-          <Route path="/profile/class/:classId/students" element={<ClassStudentsPage />} />
-          <Route path="/profile/student/:studentId" element={<StudentProfilePage />} />
-          <Route path="/academics" element={<PublicLayout><AcademicsPage /></PublicLayout>} />
-          <Route path="/profile" element={<ClassSelectionPage />} />
-          <Route path="/profile/class/:classId" element={<ClassStudentsPage />} />
-          <Route path="/profile/student/:studentId" element={<StudentProfilePage />} />
-          <Route path="/announcements" element={<AnnouncementsPublicPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/dashboard/*" element={<DashboardRoutes />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <AppThemeScope>
+          <Routes>
+            <Route path="/" element={<RootRedirect />} />
+            <Route path="/home" element={<PublicLayout><HomePage /></PublicLayout>} />
+            <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />
+            <Route path="/skills" element={<SkillsPage />} />
+            <Route path="/skills/:areaId" element={<CategorySubSkillsPage />} />
+            <Route path="/skills/:areaId/:subSkillId" element={<SubSkillPerformancePage />} />
+            <Route path="/competitions" element={<CompetitionsPage />} />
+            <Route path="/gallery" element={<GalleryPage />} />
+            <Route path="/profile" element={<ClassSelectionPage />} />
+            <Route path="/profile/class/:classId" element={<ClassSelectionPage />} />
+            <Route path="/profile/class/:classId/students" element={<ClassStudentsPage />} />
+            <Route path="/profile/student/:studentId" element={<StudentProfilePage />} />
+            <Route path="/academics" element={<PublicLayout><AcademicsPage /></PublicLayout>} />
+            <Route path="/profile" element={<ClassSelectionPage />} />
+            <Route path="/profile/class/:classId" element={<ClassStudentsPage />} />
+            <Route path="/profile/student/:studentId" element={<StudentProfilePage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/dashboard/*" element={<DashboardRoutes />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AppThemeScope>
       </AuthProvider>
     </BrowserRouter>
   );

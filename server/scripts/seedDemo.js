@@ -141,7 +141,7 @@ async function seed() {
   if (!comp) {
     comp = await Competition.create({
       title: '[Demo] Annual Skill Showcase',
-      description: 'Demonstration competition for testing the KSV Skill Sets portal.',
+      description: 'Demonstration competition for testing the Kanchi Skill Education portal.',
       eventDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       status: 'open',
       level: 'school',

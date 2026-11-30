@@ -24,6 +24,7 @@ const galleryItemSchema = new mongoose.Schema(
     originalName: { type: String },
     path: { type: String },
     externalUrl: { type: String }, // for approved external video links
+    thumbnailUrl: { type: String }, // poster/thumbnail image (data URL or remote URL)
     skillArea: { type: mongoose.Schema.Types.ObjectId, ref: 'SkillArea' },
     taggedStudents: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Student' }],
     displayNameOnly: { type: Boolean, default: true }, // first name only

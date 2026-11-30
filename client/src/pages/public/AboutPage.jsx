@@ -1,18 +1,20 @@
 import { Link } from 'react-router-dom';
-import { Award, BookOpen, Users, Trophy, Image, ArrowRight, Star, Target, Lightbulb, Book, Brain, MessageSquare, Heart, Clock, Monitor, Shield, HeartPulse, Dumbbell, Sparkles, Briefcase } from 'lucide-react';
+import { Award, BookOpen, Users, Trophy, Image, ArrowRight, Target, Lightbulb, Book, Brain, Languages, Heart, Clock, Monitor, Shield, HeartPulse, Dumbbell, Sparkles, Briefcase, Palette } from 'lucide-react';
+import SchoolBrand from '../../components/common/SchoolBrand';
 
 const SKILL_CATEGORIES = [
   { name: 'Academic', skills: ['reading', 'writing', 'numeracy', 'scientific thinking'], icon: Book, color: 'text-blue-600 bg-blue-50' },
-  { name: 'Thinking', skills: ['critical thinking', 'creativity', 'problem solving'], icon: Brain, color: 'text-cyan-600 bg-cyan-50' },
-  { name: 'Communication', skills: ['speaking', 'listening', 'presentation'], icon: MessageSquare, color: 'text-violet-600 bg-violet-50' },
-  { name: 'Social and emotional', skills: ['teamwork', 'empathy', 'self-confidence'], icon: Heart, color: 'text-pink-600 bg-pink-50' },
-  { name: 'Life skills', skills: ['time management', 'discipline', 'resilience'], icon: Clock, color: 'text-amber-600 bg-amber-50' },
-  { name: 'Digital', skills: ['computer literacy', 'cyber safety'], icon: Monitor, color: 'text-sky-600 bg-sky-50' },
+  { name: 'Language Skills', skills: ['Listening', 'Speaking', 'Reading', 'Writing Skills'], icon: Languages, color: 'text-violet-600 bg-violet-50' },
+  { name: 'Sports', skills: ['Coordination', 'Team Games', 'Athletics', 'Yoga', 'Self-Defence', 'Sportsmanship'], icon: Dumbbell, color: 'text-orange-600 bg-orange-50' },
+  { name: 'Extracurricular', skills: ['Music', 'Dance', 'Drama', 'Art and Craft', 'Debate', 'Elocution', 'Quiz', 'Clubs', 'NCC/NSS/Scouts', 'Event Management'], icon: Sparkles, color: 'text-purple-600 bg-purple-50' },
+  { name: 'Creative', skills: ['Imagination', 'Cultural Appreciation'], icon: Palette, color: 'text-fuchsia-600 bg-fuchsia-50' },
+  { name: 'Digital', skills: ['Computer Literacy', 'Cyber Safety', 'Information Literacy', 'Coding'], icon: Monitor, color: 'text-sky-600 bg-sky-50' },
+  { name: 'Thinking', skills: ['Critical Thinking', 'Creativity', 'Problem Solving', 'Decision Making', 'Reasoning'], icon: Brain, color: 'text-cyan-600 bg-cyan-50' },
+  { name: 'Social and Emotional', skills: ['Teamwork', 'Empathy', 'Self-Confidence'], icon: Heart, color: 'text-pink-600 bg-pink-50' },
+  { name: 'Life Skills', skills: ['Time Management', 'Self-Discipline', 'Goal Setting', 'Financial Literacy'], icon: Clock, color: 'text-amber-600 bg-amber-50' },
+  { name: 'Health', skills: ['Hygiene', 'Nutrition', 'First Aid', 'Well-Being'], icon: HeartPulse, color: 'text-red-600 bg-red-50' },
   { name: 'Values', skills: ['honesty', 'respect', 'civic sense'], icon: Shield, color: 'text-emerald-600 bg-emerald-50' },
-  { name: 'Health', skills: ['hygiene', 'nutrition', 'well-being'], icon: HeartPulse, color: 'text-red-600 bg-red-50' },
-  { name: 'Sports', skills: ['fitness', 'team games', 'sportsmanship'], icon: Dumbbell, color: 'text-orange-600 bg-orange-50' },
-  { name: 'Extracurricular', skills: ['music', 'dance', 'art', 'debate', 'clubs'], icon: Sparkles, color: 'text-purple-600 bg-purple-50' },
-  { name: 'Vocational', skills: ['practical and entrepreneurial skills'], icon: Briefcase, color: 'text-teal-600 bg-teal-50' },
+  { name: 'Vocational', skills: ['Gardening', 'Cooking', 'Handicrafts', 'Entrepreneurship Skills'], icon: Briefcase, color: 'text-teal-600 bg-teal-50' },
 ];
 
 const HOW_IT_WORKS = [
@@ -32,27 +34,24 @@ export default function AboutPage() {
   return (
     <div>
       {/* Hero */}
-      <section className="bg-gradient-to-br from-[#1e3a5f] via-[#1e4d8c] to-[#0d9488] text-white py-20 px-4">
+      <section className="bg-brand-gradient text-white py-20 px-4">
         <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 bg-white/10 rounded-full px-4 py-1.5 text-sm mb-6">
-            <Star size={14} className="text-yellow-300" />
-            <span>Student Skills Development Portal</span>
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-bold mb-4 leading-tight">
-            About the Student Skills Portal
+          <SchoolBrand size="hero" align="center" className="mb-6" />
+          <h1 className="text-4xl sm:text-5xl font-bold mb-4 leading-tight text-white">
+            About Kanchi Skill Education
           </h1>
-          <p className="text-lg text-blue-100 mb-8 max-w-2xl mx-auto">
-            The Student Skills Portal tracks and supports each student's all-round development. It records growth in academics and also in the life skills, values, sports and creative talents that shape a well-rounded person.
+          <p className="text-lg text-white mb-8 max-w-2xl mx-auto">
+            Kanchi Skill Education tracks and supports each student's all-round development. It records growth in academics and also in the life skills, values, sports and creative talents that shape a well-rounded person.
           </p>
         </div>
       </section>
 
       {/* Our Purpose */}
-      <section className="py-16 px-4 bg-white">
+      <section className="py-16 px-4 bg-gradient-to-br from-primary via-[var(--color-glacier)] to-[#0d9488]">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-[#1e3a5f] mb-3">Our Purpose</h2>
-            <p className="text-slate-500 max-w-2xl mx-auto">
+            <h2 className="text-3xl font-bold text-[#1E3A5F] mb-3">Our Purpose</h2>
+            <p className="text-[#475569] max-w-2xl mx-auto">
               Every child has unique strengths. The portal helps teachers, students and parents see those strengths, notice where support is needed, and work together on steady progress. It follows the holistic development approach of NEP 2020.
             </p>
           </div>
@@ -63,9 +62,9 @@ export default function AboutPage() {
       <section className="py-16 px-4 bg-slate-50">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-[#1e3a5f] mb-3">Skills We Track</h2>
-            <p className="text-slate-500 max-w-2xl mx-auto">
-              The portal covers 11 skill categories spanning academics, life skills, values, sports and creative talents.
+            <h2 className="text-3xl font-bold text-[#1E3A5F] mb-3">Skills We Track</h2>
+            <p className="text-[#475569] max-w-2xl mx-auto">
+              The portal covers 12 skill categories spanning academics, life skills, values, sports and creative talents.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -76,8 +75,8 @@ export default function AboutPage() {
                     <cat.icon size={22} />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-slate-800 mb-2">{cat.name}</h3>
-                    <ul className="text-sm text-slate-600 space-y-1">
+                    <h3 className="font-semibold text-[#1E3A5F] mb-2">{cat.name}</h3>
+                    <ul className="text-sm text-[#475569] space-y-1">
                       {cat.skills.map((skill) => (
                         <li key={skill} className="flex items-center gap-1.5">
                           <span className="text-teal-500">•</span>
@@ -94,10 +93,10 @@ export default function AboutPage() {
       </section>
 
       {/* How It Works */}
-      <section className="py-16 px-4 bg-white">
+      <section className="py-16 px-4 bg-gradient-to-br from-primary via-[var(--color-glacier)] to-[#0d9488]">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-[#1e3a5f] mb-3">How It Works</h2>
+            <h2 className="text-3xl font-bold text-[#1E3A5F] mb-3">How It Works</h2>
           </div>
           <div className="space-y-6">
             {HOW_IT_WORKS.map(({ step, title, desc }) => (
@@ -106,8 +105,8 @@ export default function AboutPage() {
                   {step}
                 </div>
                 <div>
-                  <h3 className="font-semibold text-slate-800 mb-1">{title}</h3>
-                  <p className="text-sm text-slate-600">{desc}</p>
+                  <h3 className="font-semibold text-[#1E3A5F] mb-1">{title}</h3>
+                  <p className="text-sm text-[#475569]">{desc}</p>
                 </div>
               </div>
             ))}
@@ -119,7 +118,7 @@ export default function AboutPage() {
       <section className="py-16 px-4 bg-slate-50">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-[#1e3a5f] mb-3">Who Benefits</h2>
+            <h2 className="text-3xl font-bold text-[#1E3A5F] mb-3">Who Benefits</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {WHO_BENEFITS.map(({ role, desc, icon: Icon, color }) => (
@@ -127,8 +126,8 @@ export default function AboutPage() {
                 <div className={`inline-flex p-4 rounded-xl ${color} mb-4`}>
                   <Icon size={24} />
                 </div>
-                <h3 className="font-semibold text-slate-800 mb-2">{role}</h3>
-                <p className="text-sm text-slate-600">{role} {desc}</p>
+                <h3 className="font-semibold text-[#1E3A5F] mb-2">{role}</h3>
+                <p className="text-sm text-[#475569]">{role} {desc}</p>
               </div>
             ))}
           </div>
@@ -136,11 +135,11 @@ export default function AboutPage() {
       </section>
 
       {/* Vision */}
-      <section className="py-16 px-4 bg-[#1e3a5f] text-white">
+      <section className="py-16 px-4 bg-gradient-to-br from-primary via-[var(--color-glacier)] to-[#0d9488] text-white">
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-3xl font-bold mb-4">Our Vision</h2>
-          <p className="text-xl text-teal-200 mb-8">"Nurturing every child's potential, one skill at a time."</p>
-          <Link to="/skills" className="bg-teal-500 hover:bg-teal-600 text-white px-8 py-3 rounded-xl font-medium transition-colors inline-flex items-center gap-2">
+          <p className="text-xl text-white mb-8">"Nurturing every child's potential, one skill at a time."</p>
+          <Link to="/skills" className="bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded-xl font-medium transition-colors inline-flex items-center gap-2">
             Explore Skills <ArrowRight size={16} />
           </Link>
         </div>

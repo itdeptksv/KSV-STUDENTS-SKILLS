@@ -1,0 +1,826 @@
+/* ══════════════════════════════════════════════════════════════
+   KANCHI READS  –  Library Scene Stylesheet
+   ══════════════════════════════════════════════════════════════ */
+
+.kr-page {
+  position: relative;
+  min-height: calc(100vh - 83px);
+  overflow-x: hidden;
+  font-family: 'Lora', 'Playfair Display', Georgia, serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #160b04;
+}
+
+/* ── Blurred Library Background ── */
+.kr-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 45%, rgba(205, 118, 38, 0.24) 0%, transparent 68%),
+    radial-gradient(ellipse 100% 80% at 50% 0%, rgba(120, 65, 20, 0.3) 0%, transparent 65%),
+    linear-gradient(to right, rgba(16, 8, 3, 0.72) 0%, transparent 18%, transparent 82%, rgba(16, 8, 3, 0.72) 100%),
+    #180c04;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.kr-bg__shelves {
+  position: absolute;
+  inset: -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
+  opacity: 0.78;
+  filter: blur(2.6px) brightness(0.72) saturate(0.95);
+}
+
+.kr-bg__vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 46%, transparent 35%, rgba(12, 6, 2, 0.72) 100%),
+    linear-gradient(to bottom, rgba(14, 7, 2, 0.45) 0%, transparent 18%, transparent 78%, rgba(14, 7, 2, 0.65) 100%);
+}
+
+/* ── Hanging Brass Dome Lamps ── */
+.kr-lamps {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  width: 100%;
+  max-width: 1440px;
+  height: 0;
+  pointer-events: none;
+}
+
+.kr-lamp {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.kr-lamp--left {
+  left: 22px;
+}
+
+.kr-lamp--right {
+  right: 22px;
+}
+
+.kr-lamp__cord {
+  width: 3px;
+  height: 82px;
+  background: linear-gradient(90deg, #6e4a12 0%, #f1d37a 50%, #6e4a12 100%);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+}
+
+.kr-lamp__collar {
+  width: 18px;
+  height: 13px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, #6b440a 0%, #f0cf72 45%, #8a5a14 100%);
+  box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.kr-lamp__shade {
+  width: 112px;
+  height: 54px;
+  background: radial-gradient(ellipse 68% 90% at 42% 24%, #fff1ad 0%, #d8a12e 42%, #8c5a12 78%, #573406 100%);
+  border-radius: 56px 56px 8px 8px / 50px 50px 8px 8px;
+  box-shadow:
+    inset 0 -8px 14px rgba(0, 0, 0, 0.45),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+  position: relative;
+}
+
+.kr-lamp__shade::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -3px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #fffbe2 0%, #ffd970 55%, rgba(212, 158, 42, 0.4) 100%);
+  box-shadow: 0 2px 18px 4px rgba(255, 224, 130, 0.85);
+}
+
+.kr-lamp__glow {
+  width: 250px;
+  height: 220px;
+  margin-top: -4px;
+  background: radial-gradient(
+    ellipse 52% 85% at 50% 0%,
+    rgba(255, 242, 185, 0.52) 0%,
+    rgba(255, 198, 76, 0.22) 42%,
+    rgba(235, 145, 40, 0.06) 68%,
+    transparent 82%
+  );
+  pointer-events: none;
+}
+
+/* ── Main Content Container ── */
+.kr-content {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 1140px;
+  padding: 26px 24px 20px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: 1 0 auto;
+}
+
+/* ── Header Row ── */
+.kr-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 18px;
+}
+
+.kr-title {
+  font-family: 'Lora', 'Playfair Display', Georgia, serif;
+  font-size: clamp(2.05rem, 3.6vw, 2.75rem);
+  font-weight: 700;
+  color: #f6e7c1;
+  letter-spacing: 0.005em;
+  line-height: 1.08;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65), 0 0 26px rgba(226, 173, 66, 0.25);
+  margin: 0 0 6px;
+}
+
+.kr-subtitle {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.92rem;
+  color: #e4cfb0;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+  margin: 0;
+}
+
+.kr-header__right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.kr-year-label {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #e4cfb0;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+.kr-year-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kr-year-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #f8f4ec;
+  color: #1f1710;
+  border: 1.5px solid #d4b982;
+  border-radius: 8px;
+  height: 40px;
+  padding: 0 36px 0 14px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  cursor: pointer;
+  outline: none;
+  min-width: 158px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5' stroke='%232e1e0f' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.kr-year-select:focus {
+  border-color: #f5d673;
+  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.35);
+}
+
+.kr-download-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 18px;
+  background: linear-gradient(180deg, #f3d26a 0%, #d4a32a 58%, #b37f14 100%);
+  color: #1c1004;
+  border: 1px solid #f6df8f;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: filter 0.2s, transform 0.15s, box-shadow 0.2s;
+  white-space: nowrap;
+}
+
+.kr-download-btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+  box-shadow: 0 5px 16px rgba(201, 162, 39, 0.45);
+}
+
+.kr-download-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ── Bookcase Outer Frame ── */
+.kr-bookcase {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(180deg, #543016 0%, #3d210d 50%, #2a1507 100%);
+  border-radius: 16px;
+  border: 2px solid #754621;
+  padding: 15px 16px 18px;
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 214, 150, 0.22),
+    inset 0 0 0 2px #2b1508;
+  overflow: hidden;
+}
+
+/* Subtle vertical wood grain on bookcase frame */
+.kr-bookcase::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    rgba(255, 220, 170, 0.03) 2px,
+    transparent 4px,
+    rgba(0, 0, 0, 0.08) 9px,
+    transparent 14px
+  );
+  pointer-events: none;
+}
+
+/* Warm top light inside bookcase */
+.kr-bookcase::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 6%;
+  right: 6%;
+  height: 44%;
+  background: radial-gradient(ellipse 85% 75% at 50% 0%, rgba(255, 220, 155, 0.14) 0%, transparent 75%);
+  pointer-events: none;
+}
+
+/* ── Shelf Rows ── */
+.kr-shelf {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.kr-shelf:last-child {
+  margin-bottom: 0;
+}
+
+.kr-shelf__inner {
+  position: relative;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(255, 210, 130, 0.1) 0%, transparent 70%),
+    linear-gradient(180deg, #0b0502 0%, #190d06 60%, #110803 100%);
+  border-radius: 6px 6px 0 0;
+  padding: 20px 28px 0;
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  align-items: flex-end;
+  min-height: 230px;
+  box-shadow: inset 0 10px 24px rgba(0, 0, 0, 0.85), inset 10px 0 18px rgba(0, 0, 0, 0.5), inset -10px 0 18px rgba(0, 0, 0, 0.5);
+}
+
+/* Thick wooden shelf plank */
+.kr-shelf__plank {
+  position: relative;
+  height: 20px;
+  margin: 0 -2px;
+  background: linear-gradient(180deg, #875126 0%, #663b19 28%, #47260d 72%, #291406 100%);
+  border-top: 1px solid #aa6d38;
+  border-radius: 2px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 215, 160, 0.25);
+  z-index: 5;
+}
+
+.kr-shelf__plank::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    rgba(255, 220, 175, 0.05) 3px,
+    transparent 6px,
+    rgba(0, 0, 0, 0.08) 18px
+  );
+}
+
+/* ── Individual Book ── */
+.kr-book-item {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 148px;
+  display: flex;
+  justify-content: center;
+}
+
+.kr-book-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  outline: none;
+}
+
+.kr-book {
+  position: relative;
+  width: 100%;
+  max-width: 142px;
+  height: var(--book-height, 206px);
+  border-radius: 4px 7px 7px 4px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.42) 0%,
+      rgba(255, 255, 255, 0.14) 7%,
+      rgba(0, 0, 0, 0.32) 13%,
+      rgba(255, 255, 255, 0.06) 16%,
+      transparent 22%,
+      transparent 94%,
+      rgba(0, 0, 0, 0.35) 100%
+    ),
+    var(--book-color, #1f4d3a);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.16),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.45),
+    5px 6px 16px rgba(0, 0, 0, 0.75);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 14px 16px 26px;
+  transition: transform 0.24s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.24s ease;
+  transform-origin: bottom center;
+  user-select: none;
+  overflow: visible;
+}
+
+/* Leather SVG noise texture overlay */
+.kr-book::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+/* Outer gold border on front cover */
+.kr-book::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 22px;
+  right: 8px;
+  border: 1px solid rgba(212, 175, 85, 0.58);
+  border-radius: 2px 4px 4px 2px;
+  pointer-events: none;
+}
+
+/* Inner hairline of double gold border */
+.kr-book__inner-frame {
+  position: absolute;
+  top: 11px;
+  bottom: 11px;
+  left: 25px;
+  right: 11px;
+  border: 1px solid rgba(212, 175, 85, 0.35);
+  border-radius: 1px 3px 3px 1px;
+  pointer-events: none;
+}
+
+.kr-book-wrap:hover .kr-book,
+.kr-book-wrap:focus-visible .kr-book {
+  transform: translateY(-10px) scale(1.03);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.24),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.45),
+    8px 16px 26px rgba(0, 0, 0, 0.88);
+}
+
+.kr-book-wrap--opening .kr-book {
+  transform: translateY(-14px) scale(1.05);
+}
+
+/* Rounded spine gold bands (top pair & bottom pair) */
+.kr-book__spine-bands {
+  position: absolute;
+  left: 0;
+  width: 19px;
+  height: 10px;
+  border-top: 2px solid #d9b252;
+  border-bottom: 2px solid #d9b252;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.kr-book__spine-bands--top {
+  top: 18px;
+}
+
+.kr-book__spine-bands--bottom {
+  bottom: 18px;
+}
+
+.kr-book__label {
+  font-family: 'Lora', serif;
+  font-size: 0.52rem;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e8cf8a;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+
+.kr-book__month {
+  font-family: 'Lora', 'Playfair Display', Georgia, serif;
+  font-size: 1.24rem;
+  font-weight: 600;
+  color: #f6e2ab;
+  text-align: center;
+  line-height: 1.15;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  position: relative;
+  z-index: 2;
+  white-space: nowrap;
+}
+
+.kr-book__year {
+  font-family: 'Lora', serif;
+  font-size: 0.72rem;
+  color: #e0c78e;
+  text-align: center;
+  letter-spacing: 0.06em;
+  position: relative;
+  z-index: 2;
+}
+
+.kr-book__badge {
+  position: relative;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(212, 175, 85, 0.65);
+  border-radius: 999px;
+  padding: 2px 11px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: #f2dc9b;
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Cream page edges on right side */
+.kr-book__pages {
+  position: absolute;
+  right: -6px;
+  top: 5px;
+  bottom: 5px;
+  width: 7px;
+  background: repeating-linear-gradient(
+    90deg,
+    #efe6d4 0px,
+    #d6c7ac 1.5px,
+    #f6efe2 3px
+  );
+  border-radius: 0 3px 3px 0;
+  box-shadow: 2px 1px 5px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+/* ── Month Detail Panel (after clicking a book) ── */
+.kr-month-panel {
+  background: rgba(24, 12, 5, 0.9);
+  border: 1.5px solid #754621;
+  border-radius: 14px;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+}
+
+.kr-month-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(117, 70, 33, 0.55);
+  background: rgba(46, 26, 10, 0.78);
+}
+
+.kr-month-panel__title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #f6e7c1;
+  margin: 0;
+}
+
+.kr-month-panel__sub {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.78rem;
+  color: #d4b892;
+  margin: 2px 0 0;
+}
+
+.kr-month-panel__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(201, 162, 39, 0.55);
+  border-radius: 8px;
+  color: #f3d26a;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.kr-month-panel__back:hover {
+  background: rgba(201, 162, 39, 0.16);
+  border-color: #f3d26a;
+}
+
+.kr-month-panel__dl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: linear-gradient(180deg, #f3d26a 0%, #d4a32a 58%, #b37f14 100%);
+  color: #1c1004;
+  border: 1px solid #f6df8f;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: filter 0.2s;
+}
+
+.kr-month-panel__dl:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.kr-month-panel__dl:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kr-month-panel__body {
+  padding: 18px 20px;
+}
+
+.kr-submission {
+  background: rgba(42, 23, 9, 0.65);
+  border: 1px solid rgba(117, 70, 33, 0.5);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.kr-submission:last-child {
+  margin-bottom: 0;
+}
+
+.kr-submission__meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.kr-submission__name {
+  font-weight: 600;
+  color: #f6e7c1;
+  font-size: 0.98rem;
+  margin: 0;
+}
+
+.kr-submission__class {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.78rem;
+  color: #d4b892;
+  margin: 2px 0 0;
+}
+
+.kr-submission__date {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.75rem;
+  color: #c8a87a;
+  flex-shrink: 0;
+}
+
+.kr-file-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(18, 9, 4, 0.65);
+  border: 1px solid rgba(117, 70, 33, 0.4);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 8px;
+}
+
+.kr-file-item__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.kr-file-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid rgba(117, 70, 33, 0.7);
+  flex-shrink: 0;
+}
+
+.kr-file-name {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.85rem;
+  color: #f6e7c1;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 280px;
+  margin: 0;
+}
+
+.kr-file-sub {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.73rem;
+  color: #c8a87a;
+  margin: 1px 0 0;
+}
+
+.kr-file-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.kr-file-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(201, 162, 39, 0.5);
+  border-radius: 8px;
+  color: #f3d26a;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.kr-file-btn:hover:not(:disabled) {
+  background: rgba(201, 162, 39, 0.16);
+  border-color: #f3d26a;
+}
+
+.kr-file-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Empty / Loader ── */
+.kr-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: #e4cfb0;
+  font-style: italic;
+}
+
+.kr-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+}
+
+/* ── Wooden Desk Strip at Bottom ── */
+.kr-desk {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 46px;
+  flex-shrink: 0;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      rgba(255, 210, 150, 0.06) 8px,
+      transparent 16px,
+      rgba(0, 0, 0, 0.14) 36px,
+      transparent 54px
+    ),
+    linear-gradient(
+      180deg,
+      #8c5224 0%,
+      #6a3b16 14%,
+      #522a0d 45%,
+      #3b1c06 80%,
+      #261103 100%
+    );
+  border-top: 2px solid #ad6f38;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.75);
+}
+
+/* ── Responsive ── */
+@media (max-width: 1200px) {
+  .kr-lamp--left { left: 4px; }
+  .kr-lamp--right { right: 4px; }
+}
+
+@media (max-width: 1024px) {
+  .kr-content { padding: 24px 18px 16px; }
+  .kr-shelf__inner { gap: 10px; padding: 16px 14px 0; min-height: 205px; }
+  .kr-book { padding: 14px 10px 14px 22px; }
+  .kr-book__month { font-size: 1.05rem; }
+  .kr-lamp { opacity: 0.75; }
+}
+
+@media (max-width: 768px) {
+  .kr-header { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .kr-header__right { align-items: flex-start; }
+  .kr-lamp { display: none; }
+  .kr-shelf__inner {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 12px;
+    padding: 16px 14px 14px;
+    min-height: 0;
+  }
+  .kr-book-item { max-width: none; }
+  .kr-book-wrap { max-width: none; }
+  .kr-book { max-width: 142px; height: 186px; }
+  .kr-book__month { font-size: 1.02rem; }
+}
+
+@media (max-width: 480px) {
+  .kr-content { padding: 18px 12px 12px; }
+  .kr-shelf__inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
+  }
+  .kr-book { height: 172px; }
+  .kr-book__month { font-size: 0.96rem; }
+  .kr-desk { height: 34px; }
+}

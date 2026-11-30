@@ -60,10 +60,24 @@ export default function SkillTeacherDashboard() {
   const [recordsTab, setRecordsTab] = useState('competition');
 
   // Modals state
+  const [classroomModal, setClassroomModal] = useState(false);
   const [assessmentModal, setAssessmentModal] = useState(false);
   const [competitionModal, setCompetitionModal] = useState(false);
   const [viewRecord, setViewRecord] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  // Classroom Performance Form State
+  const [crClass, setCrClass] = useState('');
+  const [crStudent, setCrStudent] = useState('');
+  const [crTitle, setCrTitle] = useState('');
+  const [crSkillArea, setCrSkillArea] = useState('');
+  const [crSubSkill, setCrSubSkill] = useState('');
+  const [crLevel, setCrLevel] = useState('Proficient');
+  const [crObservation, setCrObservation] = useState('');
+  const [crDescription, setCrDescription] = useState('');
+  const [crDate, setCrDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [crPhotoFile, setCrPhotoFile] = useState(null);
+  const [crPdfFile, setCrPdfFile] = useState(null);
 
   // Skill Assessment Form State
   const [asClass, setAsClass] = useState('');
@@ -103,6 +117,11 @@ export default function SkillTeacherDashboard() {
     return assignedSubSkills.filter((s) => (s.skillArea?._id || s.skillArea) === asSkillArea);
   }, [asSkillArea, assignedSubSkills]);
 
+  const crAvailableSubSkills = useMemo(() => {
+    if (!crSkillArea) return [];
+    return assignedSubSkills.filter((s) => (s.skillArea?._id || s.skillArea) === crSkillArea);
+  }, [crSkillArea, assignedSubSkills]);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
@@ -135,6 +154,7 @@ export default function SkillTeacherDashboard() {
       if (areas.length > 0) {
         setAsSkillArea(areas[0]._id);
         setCompSkillArea(areas[0]._id);
+        setCrSkillArea(areas[0]._id);
       }
 
       const subs = subsRes.data.data || [];
@@ -142,6 +162,7 @@ export default function SkillTeacherDashboard() {
       if (subs.length > 0) {
         setAsSubSkill(subs[0]._id);
         setCompSubSkill(subs[0]._id);
+        setCrSubSkill(subs[0]._id);
       }
 
       const cls = classesRes.data.data || [];
@@ -149,6 +170,7 @@ export default function SkillTeacherDashboard() {
       if (cls.length > 0) {
         setAsClass(cls[0]._id);
         setCompClass(cls[0]._id);
+        setCrClass(cls[0]._id);
         // Load students for first class
         studentsApi.list({ class: cls[0]._id, limit: 100 }).then((res) => {
           const stList = res.data.data || [];
@@ -156,6 +178,7 @@ export default function SkillTeacherDashboard() {
           if (stList.length > 0) {
             setAsStudent(stList[0]._id);
             setCompStudent(stList[0]._id);
+            setCrStudent(stList[0]._id);
           }
         });
       }
@@ -197,6 +220,80 @@ export default function SkillTeacherDashboard() {
       }
     } catch {
       toast.error('Failed to load students for class');
+    }
+  };
+
+  const handleSaveClassroom = async (e) => {
+    e.preventDefault();
+    if (!crStudent || !crTitle.trim() || !crSkillArea || !crSubSkill) {
+      toast.error('Please enter activity title and select student, skill area, and sub-skill');
+      return;
+    }
+    setSaving(true);
+    try {
+      const attachments = [];
+      const photos = [];
+      const supportingFiles = [];
+
+      if (crPhotoFile) {
+        const stored = await storeFile(crPhotoFile, `${crTitle} Photo`);
+        const fileObj = {
+          id: stored.id,
+          name: stored.name,
+          type: stored.type,
+          size: stored.size,
+          dataUrl: stored.dataUrl,
+        };
+        attachments.push(fileObj);
+        photos.push(fileObj);
+      }
+
+      if (crPdfFile) {
+        const stored = await storeFile(crPdfFile, `${crTitle} Document`);
+        const fileObj = {
+          id: stored.id,
+          name: stored.name,
+          type: stored.type || 'application/pdf',
+          size: stored.size,
+          dataUrl: stored.dataUrl,
+        };
+        attachments.push(fileObj);
+        supportingFiles.push(fileObj);
+      }
+
+      await classroomApi.create({
+        class: crClass,
+        student: crStudent,
+        title: crTitle,
+        activityTitle: crTitle,
+        skillArea: crSkillArea,
+        subSkill: crSubSkill,
+        level: crLevel,
+        performanceLevel: crLevel,
+        observationNotes: crObservation,
+        teacherObservation: crObservation,
+        description: crDescription,
+        performanceDescription: crDescription,
+        activityDate: crDate,
+        performanceDate: crDate,
+        attachments,
+        supportingFiles,
+        photos,
+      });
+
+      toast.success('Classroom performance recorded successfully');
+      setClassroomModal(false);
+      setCrTitle('');
+      setCrDescription('');
+      setCrObservation('');
+      setCrSubSkill('');
+      setCrPhotoFile(null);
+      setCrPdfFile(null);
+      loadData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save classroom record');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -417,6 +514,10 @@ export default function SkillTeacherDashboard() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Button onClick={() => setClassroomModal(true)} className="bg-purple-600 hover:bg-purple-700 text-xs">
+              <Plus size={15} />
+              Record Classroom Performance
+            </Button>
             <Button onClick={() => setAssessmentModal(true)} className="bg-purple-600 hover:bg-purple-700 text-xs">
               <Plus size={15} />
               Add Skill Assessment
@@ -945,6 +1046,167 @@ export default function SkillTeacherDashboard() {
             <Button type="submit" loading={saving} className="bg-purple-600 hover:bg-purple-700">
               Submit Assessment
             </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal: Record Classroom Performance */}
+      <Modal open={classroomModal} onClose={() => setClassroomModal(false)} title="Record Classroom Performance">
+        <form onSubmit={handleSaveClassroom} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Assigned Class *</label>
+              <select
+                value={crClass}
+                onChange={(e) => handleClassChange(e.target.value, setCrClass, setCrStudent)}
+                required
+                className="w-full text-xs border border-slate-300 rounded-lg p-2"
+              >
+                {classesList.map((c) => (
+                  <option key={c._id} value={c._id}>{c.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Student *</label>
+              <select
+                value={crStudent}
+                onChange={(e) => setCrStudent(e.target.value)}
+                required
+                className="w-full text-xs border border-slate-300 rounded-lg p-2"
+              >
+                {students.map((s) => (
+                  <option key={s._id} value={s._id}>{s.name} ({s.admissionNumber})</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Activity Title *</label>
+            <input
+              type="text"
+              value={crTitle}
+              onChange={(e) => setCrTitle(e.target.value)}
+              required
+              className="w-full text-xs border border-slate-300 rounded-lg p-2"
+              placeholder="e.g. Football Passing Drill"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Performance Description</label>
+            <textarea
+              rows={2}
+              value={crDescription}
+              onChange={(e) => setCrDescription(e.target.value)}
+              className="w-full text-xs border border-slate-300 rounded-lg p-2"
+              placeholder="Brief description of the performance activity..."
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Assigned Skill Area *</label>
+              <select
+                value={crSkillArea}
+                onChange={(e) => {
+                  setCrSkillArea(e.target.value);
+                  setCrSubSkill('');
+                }}
+                required
+                className="w-full text-xs border border-slate-300 rounded-lg p-2 bg-white"
+              >
+                <option value="">-- Select Skill Area --</option>
+                {assignedAreas.map((a) => (
+                  <option key={a._id} value={a._id}>{a.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Assigned Sub-Skill *</label>
+              <select
+                value={crSubSkill}
+                onChange={(e) => setCrSubSkill(e.target.value)}
+                disabled={!crSkillArea}
+                required
+                className="w-full text-xs border border-slate-300 rounded-lg p-2 bg-white disabled:bg-slate-100"
+              >
+                <option value="">
+                  {!crSkillArea ? '-- Select Skill Area first --' : '-- Select Sub-Skill --'}
+                </option>
+                {crAvailableSubSkills.map((s) => (
+                  <option key={s._id} value={s._id}>{s.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Performance Level</label>
+              <select
+                value={crLevel}
+                onChange={(e) => setCrLevel(e.target.value)}
+                className="w-full text-xs border border-slate-300 rounded-lg p-2 bg-white"
+              >
+                {['Beginner', 'Developing', 'Proficient', 'Advanced'].map((level) => (
+                  <option key={level} value={level}>{level}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Activity Date</label>
+              <input
+                type="date"
+                value={crDate}
+                onChange={(e) => setCrDate(e.target.value)}
+                className="w-full text-xs border border-slate-300 rounded-lg p-2 bg-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Teacher Observation Notes</label>
+            <textarea
+              rows={3}
+              value={crObservation}
+              onChange={(e) => setCrObservation(e.target.value)}
+              className="w-full text-xs border border-slate-300 rounded-lg p-2"
+              placeholder="Enter detailed observations and feedback..."
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Upload Photo (Optional)</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setCrPhotoFile(e.target.files[0])}
+                className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-purple-50 file:text-purple-700"
+              />
+              {crPhotoFile && (
+                <p className="text-[11px] text-purple-700 mt-1">Selected Photo: {crPhotoFile.name}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Upload PDF Document (Optional)</label>
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={(e) => setCrPdfFile(e.target.files[0])}
+                className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-purple-50 file:text-purple-700"
+              />
+              {crPdfFile && (
+                <p className="text-[11px] text-purple-700 mt-1">Selected PDF: {crPdfFile.name}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <Button variant="secondary" type="button" onClick={() => setClassroomModal(false)}>Cancel</Button>
+            <Button type="submit" loading={saving} className="bg-purple-600 hover:bg-purple-700">Save Record</Button>
           </div>
         </form>
       </Modal>

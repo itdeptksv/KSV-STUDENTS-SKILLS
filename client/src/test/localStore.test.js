@@ -11,6 +11,7 @@ import {
   DEMO_USERS,
   initLocalStore,
 } from '../services/localStore';
+import { classes as classesApi } from '../services';
 import { SKILL_AREAS_CONFIG } from '../config/skillsTaxonomy';
 
 describe('LocalStore & Skills Areas Module Test Suite', () => {
@@ -23,19 +24,59 @@ describe('LocalStore & Skills Areas Module Test Suite', () => {
     expect(isLocalMode()).toBe(true);
   });
 
+  it('downloads the student import template as an XLSX workbook', async () => {
+    const result = await localStudents.downloadTemplate();
+    const workbook = new (await import('exceljs')).default.Workbook();
+    await workbook.xlsx.load(await result.data.arrayBuffer());
+
+    expect(result.data.type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    expect(result.data.size).toBeGreaterThan(0);
+    expect(workbook.getWorksheet('Students').getRow(1).values.slice(1)).toEqual([
+      'Name*',
+      'Admission Number*',
+      'Date of Birth (YYYY-MM-DD)',
+      'Gender (male/female/other)',
+      'Section*',
+      'Roll Number',
+      'Guardian Name',
+      'Guardian Relation',
+    ]);
+  });
+
+  it('returns the server-compatible shape for local student import preview', async () => {
+    const result = await localStudents.importPreview();
+
+    expect(result.data.data).toEqual({ rows: [], total: 0, valid: 0 });
+  });
+
+  it('preserves the original class order and derives Class 5 student counts from records', async () => {
+    const [classesRes, studentsRes] = await Promise.all([
+      classesApi.list({ all: true }),
+      localStudents.list({ class: 'class_5', limit: 100 }),
+    ]);
+
+    expect(classesRes.data.data.slice(0, 3).map((classRecord) => classRecord.name)).toEqual([
+      'Pre-KG',
+      'KG',
+      'Class 1',
+    ]);
+    expect(classesRes.data.data.find((classRecord) => classRecord._id === 'class_5')).toBeDefined();
+    expect(studentsRes.data.data).toHaveLength(2);
+  });
+
   describe('Module 1: 12 Skill Areas & Sub-Skills Taxonomy', () => {
     const EXPECTED_AREAS = [
       'Academic',
       'Language Skills',
-      'Thinking',
-      'Social and Emotional',
-      'Life Skills',
-      'Digital',
-      'Values',
-      'Health',
       'Sports',
       'Extracurricular',
       'Creative',
+      'Digital',
+      'Thinking',
+      'Social and Emotional',
+      'Life Skills',
+      'Health',
+      'Values',
       'Vocational',
     ];
 
@@ -92,6 +133,13 @@ describe('LocalStore & Skills Areas Module Test Suite', () => {
       expect(names).toContain('Art and Craft');
       expect(names).toContain('Debate');
     });
+  });
+
+  it('filters skill performance assessments by the selected sub-skill', async () => {
+    const res = await localAssessments.list({ subSkill: 'sub_6', limit: 100 });
+
+    expect(res.data.data.length).toBeGreaterThan(0);
+    expect(res.data.data.every((assessment) => assessment.subSkill._id === 'sub_6')).toBe(true);
   });
 
   describe('Module 4: Classroom Performance Tracking', () => {

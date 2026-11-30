@@ -4,8 +4,8 @@
  * Works seamlessly without MongoDB or backend network connection.
  */
 
-import { SKILL_AREAS_CONFIG, ALL_SUB_SKILLS_CONFIG } from '../config/skillsTaxonomy';
-import { storeFile } from './indexedDb';
+import { SKILL_AREAS_CONFIG, ALL_SUB_SKILLS_CONFIG, SKILL_AREAS_DISPLAY_ORDER } from '../config/skillsTaxonomy';
+import { storeFile, deleteFile } from './indexedDb';
 
 const STORAGE_KEYS = {
   SKILL_AREAS: 'ksv_skill_areas',
@@ -22,7 +22,6 @@ const STORAGE_KEYS = {
   GALLERY_ITEMS: 'ksv_gallery_items',
   SUBMISSIONS: 'ksv_submissions',
   COMPETITIONS: 'ksv_competitions',
-  ANNOUNCEMENTS: 'ksv_announcements',
   CURRENT_USER: 'ksv_current_user',
 };
 
@@ -508,7 +507,7 @@ const SEED_COMPETITIONS = [
   {
     _id: 'comp_1',
     title: '[Demo] Annual Skill Showcase & Elocution',
-    description: 'Demonstration competition for testing the KSV Skill Sets portal.',
+    description: 'Demonstration competition for testing the Kanchi Skill Education portal.',
     eventDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
     status: 'open',
     venue: 'School Auditorium',
@@ -519,14 +518,6 @@ const SEED_COMPETITIONS = [
   },
 ];
 
-const SEED_ANNOUNCEMENTS = [
-  {
-    _id: 'ann_1',
-    title: 'Welcome to KSV Skill Sets Portal',
-    content: 'The new student skill tracking portal is now active for all classes.',
-    createdAt: new Date().toISOString(),
-  },
-];
 
 // â”€â”€ Storage Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function getLocalStorage() {
@@ -562,9 +553,22 @@ export function initLocalStore() {
   if (!storage) return;
 
   const existingAreas = getStored(STORAGE_KEYS.SKILL_AREAS, null);
-  if (!existingAreas || existingAreas.length !== 12 || existingAreas[0]?.name !== 'Academic') {
+  const isSeeded = existingAreas && existingAreas.length >= 12 && existingAreas[0]?.name === 'Academic';
+  
+  if (!isSeeded) {
     setStored(STORAGE_KEYS.SKILL_AREAS, SEED_SKILL_AREAS);
     setStored(STORAGE_KEYS.SUB_SKILLS, SEED_SUB_SKILLS);
+  } else {
+    const reorderedAreas = existingAreas
+      .slice()
+      .sort((a, b) => {
+        const aIndex = SKILL_AREAS_DISPLAY_ORDER.indexOf(a.name);
+        const bIndex = SKILL_AREAS_DISPLAY_ORDER.indexOf(b.name);
+        return (aIndex === -1 ? SKILL_AREAS_DISPLAY_ORDER.length : aIndex)
+          - (bIndex === -1 ? SKILL_AREAS_DISPLAY_ORDER.length : bIndex);
+      })
+      .map((area, index) => ({ ...area, order: index + 1 }));
+    setStored(STORAGE_KEYS.SKILL_AREAS, reorderedAreas);
   }
 
   if (!storage.getItem(STORAGE_KEYS.CLASSES)) setStored(STORAGE_KEYS.CLASSES, SEED_CLASSES);
@@ -627,7 +631,6 @@ export function initLocalStore() {
   if (!storage.getItem(STORAGE_KEYS.GALLERY_ALBUMS)) setStored(STORAGE_KEYS.GALLERY_ALBUMS, SEED_GALLERY_ALBUMS);
   if (!storage.getItem(STORAGE_KEYS.GALLERY_ITEMS)) setStored(STORAGE_KEYS.GALLERY_ITEMS, SEED_GALLERY_ITEMS);
   if (!storage.getItem(STORAGE_KEYS.COMPETITIONS)) setStored(STORAGE_KEYS.COMPETITIONS, SEED_COMPETITIONS);
-  if (!storage.getItem(STORAGE_KEYS.ANNOUNCEMENTS)) setStored(STORAGE_KEYS.ANNOUNCEMENTS, SEED_ANNOUNCEMENTS);
 }
 
 // Auto-run initialization
@@ -647,6 +650,7 @@ export function getCurrentUser() {
       name: latest.name,
       email: latest.email,
       role: latest.role,
+      photo: latest.photo || '',
       assignedClasses: latest.assignedClasses || [],
       assignedSkillAreas: latest.assignedSkillAreas || [],
       assignedSubSkills: latest.assignedSubSkills || [],
@@ -685,7 +689,7 @@ export function populateClassroomPerformance(item) {
     skillArea: {
       _id: areaObj._id || item.skillArea,
       name: areaObj.name || 'Academic',
-      color: areaObj.color || '#2563eb',
+      color: areaObj.color || '#74A9D8',
       icon: areaObj.icon,
       emoji: areaObj.emoji,
     },
@@ -728,7 +732,7 @@ export function populateCompetitionPerformance(item) {
     skillArea: {
       _id: areaObj._id || item.skillArea,
       name: areaObj.name || 'Academic',
-      color: areaObj.color || '#2563eb',
+      color: areaObj.color || '#74A9D8',
       icon: areaObj.icon,
       emoji: areaObj.emoji,
     },
@@ -771,7 +775,7 @@ function populateAssessment(a) {
     skillArea: {
       _id: areaObj._id || a.skillArea,
       name: areaObj.name || 'Skill Area',
-      color: areaObj.color || '#3b82f6',
+      color: areaObj.color || '#74A9D8',
     },
     subSkill: {
       _id: subObj._id || a.subSkill,
@@ -816,6 +820,7 @@ export const localAuth = {
       name: user.name,
       email: user.email,
       role: user.role,
+      photo: user.photo || '',
       assignedClasses: user.assignedClasses || [],
       assignedSkillAreas: user.assignedSkillAreas || [],
       assignedSubSkills: user.assignedSubSkills || [],
@@ -853,7 +858,7 @@ export const localAuth = {
 
   refresh: async (refreshToken) => {
     const current = getStored(STORAGE_KEYS.CURRENT_USER, null);
-    if (!current) {
+    if (!current || current.isActive === false) {
       const err = new Error('Invalid refresh token');
       err.response = { status: 401, data: { success: false, message: 'Invalid refresh token' } };
       throw err;
@@ -872,7 +877,7 @@ export const localAuth = {
     const storage = getLocalStorage();
     const token = storage?.getItem('accessToken');
     const user = getCurrentUser();
-    if (!token || !user) {
+    if (!token || !user || user.isActive === false) {
       const err = new Error('Unauthorized');
       err.response = { status: 401, data: { success: false, message: 'No token provided' } };
       throw err;
@@ -900,13 +905,38 @@ export const localSkills = {
     if (params.active !== 'false') {
       areas = areas.filter((a) => a.isActive !== false);
     }
-    areas.sort((a, b) => (a.order || 0) - (b.order || 0));
+    // Keep the configured school-wide display order even when localStorage
+    // contains older skill records with stale `order` values.
+    areas.sort((a, b) => {
+      const normalizeName = (name) => String(name || '')
+        .replace(/\s+/g, ' ')
+        .replace(/\s*\(\s*/g, ' (')
+        .replace(/\s*\)/g, ')')
+        .trim()
+        .toLowerCase();
+      const aName = normalizeName(a.name);
+      const bName = normalizeName(b.name);
+      const aIndex = SKILL_AREAS_CONFIG.findIndex((configured) => normalizeName(configured.name) === aName);
+      const bIndex = SKILL_AREAS_CONFIG.findIndex((configured) => normalizeName(configured.name) === bName);
+      const aOrder = aIndex === -1 ? SKILL_AREAS_CONFIG.length + (a.order || 0) : aIndex;
+      const bOrder = bIndex === -1 ? SKILL_AREAS_CONFIG.length + (b.order || 0) : bIndex;
+      return aOrder - bOrder;
+    });
     return { data: { success: true, data: areas } };
   },
 
-  createArea: async (data) => {
+createArea: async (data) => {
     initLocalStore();
     const areas = getStored(STORAGE_KEYS.SKILL_AREAS, SEED_SKILL_AREAS);
+    
+    // Check for duplicate name (case-insensitive)
+    const duplicate = areas.find((a) => a.name.toLowerCase() === data.name.toLowerCase());
+    if (duplicate) {
+      const err = new Error('A skill area with this name already exists');
+      err.response = { status: 400, data: { success: false, message: 'A skill area with this name already exists' } };
+      throw err;
+    }
+    
     const newArea = {
       _id: `area_${Date.now()}`,
       order: areas.length + 1,
@@ -918,7 +948,7 @@ export const localSkills = {
     return { data: { success: true, data: newArea } };
   },
 
-  updateArea: async (id, data) => {
+updateArea: async (id, data) => {
     initLocalStore();
     const areas = getStored(STORAGE_KEYS.SKILL_AREAS, SEED_SKILL_AREAS);
     const idx = areas.findIndex((a) => a._id === id);
@@ -927,6 +957,17 @@ export const localSkills = {
       err.response = { status: 404, data: { success: false, message: 'Skill area not found' } };
       throw err;
     }
+    
+    // Check for duplicate name (case-insensitive), excluding current area
+    if (data.name) {
+      const duplicate = areas.find((a) => a._id !== id && a.name.toLowerCase() === data.name.toLowerCase());
+      if (duplicate) {
+        const err = new Error('A skill area with this name already exists');
+        err.response = { status: 400, data: { success: false, message: 'A skill area with this name already exists' } };
+        throw err;
+      }
+    }
+    
     areas[idx] = { ...areas[idx], ...data };
     setStored(STORAGE_KEYS.SKILL_AREAS, areas);
     return { data: { success: true, data: areas[idx] } };
@@ -961,9 +1002,24 @@ export const localSkills = {
     return { data: { success: true, data: populated } };
   },
 
-  createSubSkill: async (data) => {
+createSubSkill: async (data) => {
     initLocalStore();
     const subSkills = getStored(STORAGE_KEYS.SUB_SKILLS, SEED_SUB_SKILLS);
+    
+    // Check for duplicate name within the same skill area
+    const skillAreaId = data.skillArea?._id || data.skillArea;
+    const duplicate = subSkills.find((s) => 
+      s.skillArea?._id === skillAreaId || s.skillArea === skillAreaId
+    ) && subSkills.find((s) => 
+      (s.skillArea?._id === skillAreaId || s.skillArea === skillAreaId) &&
+      s.name.toLowerCase() === data.name.toLowerCase()
+    );
+    if (duplicate) {
+      const err = new Error('A sub-skill with this name already exists in this skill area');
+      err.response = { status: 400, data: { success: false, message: 'A sub-skill with this name already exists in this skill area' } };
+      throw err;
+    }
+    
     const newSub = {
       _id: `sub_${Date.now()}`,
       order: subSkills.length + 1,
@@ -975,7 +1031,7 @@ export const localSkills = {
     return { data: { success: true, data: newSub } };
   },
 
-  updateSubSkill: async (id, data) => {
+updateSubSkill: async (id, data) => {
     initLocalStore();
     const subSkills = getStored(STORAGE_KEYS.SUB_SKILLS, SEED_SUB_SKILLS);
     const idx = subSkills.findIndex((s) => s._id === id);
@@ -984,9 +1040,73 @@ export const localSkills = {
       err.response = { status: 404, data: { success: false, message: 'Sub-skill not found' } };
       throw err;
     }
+    
+    // Check for duplicate name within the same skill area
+    if (data.name) {
+      const skillAreaId = data.skillArea?._id || data.skillArea || subSkills[idx].skillArea?._id || subSkills[idx].skillArea;
+      const duplicate = subSkills.find((s) => 
+        s._id !== id &&
+        (s.skillArea?._id === skillAreaId || s.skillArea === skillAreaId) &&
+        s.name.toLowerCase() === data.name.toLowerCase()
+      );
+      if (duplicate) {
+        const err = new Error('A sub-skill with this name already exists in this skill area');
+        err.response = { status: 400, data: { success: false, message: 'A sub-skill with this name already exists in this skill area' } };
+        throw err;
+      }
+    }
+    
     subSkills[idx] = { ...subSkills[idx], ...data };
     setStored(STORAGE_KEYS.SUB_SKILLS, subSkills);
     return { data: { success: true, data: subSkills[idx] } };
+  },
+
+  removeArea: async (id) => {
+    initLocalStore();
+    const areas = getStored(STORAGE_KEYS.SKILL_AREAS, SEED_SKILL_AREAS);
+    const subSkills = getStored(STORAGE_KEYS.SUB_SKILLS, SEED_SUB_SKILLS);
+    
+    const areaIdx = areas.findIndex((a) => a._id === id);
+    if (areaIdx === -1) {
+      const err = new Error('Skill area not found');
+      err.response = { status: 404, data: { success: false, message: 'Skill area not found' } };
+      throw err;
+    }
+    
+    const belongs = (s) => s.skillArea?._id === id || s.skillArea === id;
+    const subSkillsCount = subSkills.filter(belongs).length;
+
+    // Cascade: remove the area's sub-skills so the area can be deleted.
+    if (subSkillsCount > 0) {
+      const remainingSubs = subSkills.filter((s) => !belongs(s));
+      setStored(STORAGE_KEYS.SUB_SKILLS, remainingSubs);
+    }
+
+    areas.splice(areaIdx, 1);
+    setStored(STORAGE_KEYS.SKILL_AREAS, areas);
+    return {
+      data: {
+        success: true,
+        data: null,
+        message: subSkillsCount > 0
+          ? `Skill area and ${subSkillsCount} sub-skill(s) deleted`
+          : 'Skill area deleted successfully',
+      },
+    };
+  },
+
+  removeSubSkill: async (id) => {
+    initLocalStore();
+    const subSkills = getStored(STORAGE_KEYS.SUB_SKILLS, SEED_SUB_SKILLS);
+    const idx = subSkills.findIndex((s) => s._id === id);
+    if (idx === -1) {
+      const err = new Error('Sub-skill not found');
+      err.response = { status: 404, data: { success: false, message: 'Sub-skill not found' } };
+      throw err;
+    }
+    subSkills.splice(idx, 1);
+    setStored(STORAGE_KEYS.SUB_SKILLS, subSkills);
+    return { data: { success: true, data: null, message: 'Sub-skill deleted successfully' } };
   },
 };
 
@@ -1017,6 +1137,9 @@ export const localAssessments = {
     }
     if (params.skillArea) {
       list = list.filter((a) => (a.skillArea?._id || a.skillArea) === params.skillArea);
+    }
+    if (params.subSkill) {
+      list = list.filter((a) => (a.subSkill?._id || a.subSkill) === params.subSkill);
     }
 
     const populated = list.map(populateAssessment);
@@ -1059,7 +1182,10 @@ export const localAssessments = {
       }
     } else if (currentUser?.role === 'skill_teacher') {
       const assigned = currentUser.assignedSkillAreas || [];
-      if (!assigned.includes(item.skillArea?._id || item.skillArea)) {
+      const assignedSubSkills = currentUser.assignedSubSkills || [];
+      const subSkillId = item.subSkill?._id || item.subSkill;
+      if (!assigned.includes(item.skillArea?._id || item.skillArea) ||
+          (assignedSubSkills.length && !assignedSubSkills.includes(subSkillId))) {
         const err = new Error('Unauthorized to view assessment for unassigned skill area');
         err.response = { status: 403, data: { success: false, message: err.message } };
         throw err;
@@ -1196,7 +1322,13 @@ export const localClassroomPerformances = {
         list = list.filter((p) => assigned.includes(p.class?._id || p.class));
       } else if (currentUser?.role === 'skill_teacher') {
         const assigned = currentUser.assignedSkillAreas || [];
-        list = list.filter((p) => assigned.includes(p.skillArea?._id || p.skillArea));
+        const assignedSubSkills = currentUser.assignedSubSkills || [];
+        list = list.filter((p) => {
+          const areaId = p.skillArea?._id || p.skillArea;
+          const subSkillId = p.subSkill?._id || p.subSkill;
+          return assigned.includes(areaId) &&
+            (!assignedSubSkills.length || assignedSubSkills.includes(subSkillId));
+        });
       }
     }
 
@@ -1255,7 +1387,10 @@ export const localClassroomPerformances = {
       }
     } else if (currentUser?.role === 'skill_teacher') {
       const assigned = currentUser.assignedSkillAreas || [];
-      if (!assigned.includes(item.skillArea?._id || item.skillArea)) {
+      const assignedSubSkills = currentUser.assignedSubSkills || [];
+      const subSkillId = item.subSkill?._id || item.subSkill;
+      if (!assigned.includes(item.skillArea?._id || item.skillArea) ||
+          (assignedSubSkills.length && !assignedSubSkills.includes(subSkillId))) {
         const err = new Error('Unauthorized to access records outside assigned skills');
         err.response = { status: 403, data: { success: false, message: err.message } };
         throw err;
@@ -1278,7 +1413,9 @@ export const localClassroomPerformances = {
       }
     } else if (currentUser?.role === 'skill_teacher') {
       const assigned = currentUser.assignedSkillAreas || [];
-      if (!assigned.includes(data.skillArea)) {
+      const assignedSubSkills = currentUser.assignedSubSkills || [];
+      if (!assigned.includes(data.skillArea) ||
+          (assignedSubSkills.length && !assignedSubSkills.includes(data.subSkill))) {
         const err = new Error('Skills Teacher cannot record performances for unassigned skills');
         err.response = { status: 403, data: { success: false, message: err.message } };
         throw err;
@@ -1375,7 +1512,10 @@ export const localClassroomPerformances = {
       }
     } else if (currentUser?.role === 'skill_teacher') {
       const assigned = currentUser.assignedSkillAreas || [];
-      if (!assigned.includes(item.skillArea?._id || item.skillArea)) {
+      const assignedSubSkills = currentUser.assignedSubSkills || [];
+      const subSkillId = item.subSkill?._id || item.subSkill;
+      if (!assigned.includes(item.skillArea?._id || item.skillArea) ||
+          (assignedSubSkills.length && !assignedSubSkills.includes(subSkillId))) {
         const err = new Error('Skills Teacher cannot edit records of unassigned skills');
         err.response = { status: 403, data: { success: false, message: err.message } };
         throw err;
@@ -1750,6 +1890,10 @@ export const localStudents = {
     const classes = getStored(STORAGE_KEYS.CLASSES, SEED_CLASSES);
     const currentUser = getCurrentUser();
 
+    if (currentUser?.role !== 'admin' && params.includeInactive !== true) {
+      students = students.filter((s) => s.isActive !== false);
+    }
+
     // If Class Teacher, restrict to assigned classes
     if (currentUser?.role === 'class_teacher') {
       const assigned = currentUser.assignedClasses || [];
@@ -1908,14 +2052,55 @@ export const localStudents = {
       dateOfBirth: getField('dateOfBirth') !== undefined ? getField('dateOfBirth') : target.dateOfBirth,
       gender: getField('gender') !== undefined ? getField('gender') : target.gender,
       photo,
+      isActive: getField('isActive') !== undefined ? getField('isActive') : target.isActive !== false,
       updatedBy: currentUser?._id,
     };
     setStored(STORAGE_KEYS.STUDENTS, students);
     return { data: { success: true, data: students[idx] } };
   },
 
-  downloadTemplate: async () => new Blob(['AdmissionNumber,Name,Class,Section\nDEMO-002,Sample Student,Class 5,A'], { type: 'text/csv' }),
-  importPreview: async () => ({ data: { success: true, data: [] } }),
+  remove: async (id) => {
+    initLocalStore();
+    const students = getStored(STORAGE_KEYS.STUDENTS, SEED_STUDENTS);
+    const currentUser = getCurrentUser();
+    const idx = students.findIndex((s) => s._id === id);
+    if (idx === -1) {
+      const err = new Error('Student not found');
+      err.response = { status: 404, data: { success: false, message: 'Student not found' } };
+      throw err;
+    }
+    if (currentUser?.role === 'skill_teacher') {
+      const err = new Error('Skills Teacher cannot delete student enrollments');
+      err.response = { status: 403, data: { success: false, message: err.message } };
+      throw err;
+    }
+    students.splice(idx, 1);
+    setStored(STORAGE_KEYS.STUDENTS, students);
+    return { data: { success: true, message: 'Student permanently deleted' } };
+  },
+
+  downloadTemplate: async () => {
+    const { default: ExcelJS } = await import('exceljs');
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Students');
+    worksheet.columns = [
+      { header: 'Name*', key: 'name', width: 25 },
+      { header: 'Admission Number*', key: 'admissionNumber', width: 20 },
+      { header: 'Date of Birth (YYYY-MM-DD)', key: 'dateOfBirth', width: 25 },
+      { header: 'Gender (male/female/other)', key: 'gender', width: 20 },
+      { header: 'Section*', key: 'section', width: 10 },
+      { header: 'Roll Number', key: 'rollNumber', width: 15 },
+      { header: 'Guardian Name', key: 'guardianName', width: 25 },
+      { header: 'Guardian Relation', key: 'guardianRelation', width: 20 },
+    ];
+    worksheet.getRow(1).font = { bold: true };
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    return { data: blob };
+  },
+  importPreview: async () => ({ data: { success: true, data: { rows: [], total: 0, valid: 0 } } }),
   importSave: async () => ({ data: { success: true, data: [] } }),
 };
 
@@ -1993,7 +2178,27 @@ export const localGallery = {
   createAlbum: async (data) => {
     initLocalStore();
     const albums = getStored(STORAGE_KEYS.GALLERY_ALBUMS, SEED_GALLERY_ALBUMS);
-    const newAlbum = { _id: `album_${Date.now()}`, isPublic: true, ...data };
+    const isFormData = data instanceof FormData;
+    const getField = (key) => (isFormData ? data.get(key) : data[key]);
+    const coverFile = getField('coverImage');
+
+    let coverImage = '', coverImageUrl = '';
+    if (coverFile && coverFile.name) {
+      const stored = await storeFile(coverFile, `Gallery album cover: ${getField('title') || ''}`);
+      coverImage = stored.name;
+      coverImageUrl = stored.dataUrl || '';
+    }
+
+    const newAlbum = {
+      _id: `album_${Date.now()}`,
+      isPublic: true,
+      coverImage, coverImageUrl,
+      title: getField('title') || '',
+      description: getField('description') || '',
+      skillArea: getField('skillArea') || '',
+      academicYear: getField('academicYear') || '',
+      createdAt: new Date().toISOString(),
+    };
     albums.push(newAlbum);
     setStored(STORAGE_KEYS.GALLERY_ALBUMS, albums);
     return { data: { success: true, data: newAlbum } };
@@ -2002,11 +2207,59 @@ export const localGallery = {
     initLocalStore();
     const albums = getStored(STORAGE_KEYS.GALLERY_ALBUMS, SEED_GALLERY_ALBUMS);
     const idx = albums.findIndex((a) => a._id === id);
-    if (idx !== -1) {
-      albums[idx] = { ...albums[idx], ...data };
-      setStored(STORAGE_KEYS.GALLERY_ALBUMS, albums);
+    if (idx === -1) {
+      const err = new Error('Album not found');
+      err.response = { status: 404, data: { success: false, message: 'Album not found' } };
+      throw err;
     }
-    return { data: { success: true, data: albums[idx] } };
+    const isFormData = data instanceof FormData;
+    const getField = (key) => (isFormData ? data.get(key) : data[key]);
+    const updated = { ...albums[idx], updatedAt: new Date().toISOString() };
+    if (getField('title') !== undefined) updated.title = getField('title');
+    if (getField('description') !== undefined) updated.description = getField('description');
+    if (getField('skillArea') !== undefined) updated.skillArea = getField('skillArea');
+    if (getField('academicYear') !== undefined) updated.academicYear = getField('academicYear');
+    if (getField('isPublic') !== undefined) updated.isPublic = getField('isPublic') !== 'false';
+
+    const coverFile = getField('coverImage');
+    if (coverFile && coverFile.name) {
+      // Replace thumbnail: remove old stored file when safe.
+      if (updated.coverImageUrl) {
+        try { await deleteFile(updated.coverImageUrl); } catch {}
+      }
+      const stored = await storeFile(coverFile, `Gallery album cover: ${updated.title}`);
+      updated.coverImage = stored.name;
+      updated.coverImageUrl = stored.dataUrl || '';
+    }
+
+    albums[idx] = updated;
+    setStored(STORAGE_KEYS.GALLERY_ALBUMS, albums);
+    return { data: { success: true, data: updated } };
+  },
+  deleteAlbum: async (id) => {
+    initLocalStore();
+    const albums = getStored(STORAGE_KEYS.GALLERY_ALBUMS, SEED_GALLERY_ALBUMS);
+    const items = getStored(STORAGE_KEYS.GALLERY_ITEMS, SEED_GALLERY_ITEMS);
+    const album = albums.find((a) => a._id === id);
+    if (!album) {
+      const err = new Error('Album not found');
+      err.response = { status: 404, data: { success: false, message: 'Album not found' } };
+      throw err;
+    }
+    if (album.coverImageUrl) {
+      try { await deleteFile(album.coverImageUrl); } catch {}
+    }
+    const albumItems = items.filter((i) => i.album === id);
+    for (const item of albumItems) {
+      if (item.fileUrl) {
+        try { await deleteFile(item.fileUrl); } catch {}
+      }
+    }
+    const remainingAlbums = albums.filter((a) => a._id !== id);
+    const remainingItems = items.filter((i) => i.album !== id);
+    setStored(STORAGE_KEYS.GALLERY_ALBUMS, remainingAlbums);
+    setStored(STORAGE_KEYS.GALLERY_ITEMS, remainingItems);
+    return { data: { success: true, data: null, message: 'Album deleted' } };
   },
   listItems: async (albumId) => {
     initLocalStore();
@@ -2017,22 +2270,96 @@ export const localGallery = {
   submitItem: async (albumId, formData) => {
     initLocalStore();
     const items = getStored(STORAGE_KEYS.GALLERY_ITEMS, SEED_GALLERY_ITEMS);
-    const title = formData?.get?.('title') || formData?.title || 'Gallery Submission';
-    const type = formData?.get?.('type') || formData?.type || 'photo';
-    const caption = formData?.get?.('caption') || formData?.caption || '';
+    const isFormData = formData instanceof FormData;
+    const getField = (key) => (isFormData ? formData.get(key) : formData[key]);
+    const title = getField('title') || 'Gallery Submission';
+    const type = getField('type') || 'photo';
+    const caption = getField('caption') || '';
+    const skillArea = getField('skillArea') || '';
+    const externalUrl = getField('externalUrl') || '';
+    const thumbnailUrl = getField('thumbnailUrl') || '';
+    const file = getField('file');
 
+    let filePath = '', fileUrl = '';
+    if (file && file.name) {
+      const stored = await storeFile(file, `Gallery item: ${title}`);
+      filePath = stored.name;
+      fileUrl = stored.dataUrl || '';
+    }
+
+    const currentUser = getCurrentUser();
     const newItem = {
       _id: `gitem_${Date.now()}`,
       album: albumId,
-      title,
-      type,
-      caption,
-      status: 'pending',
+      title, type, caption, skillArea,
+      filePath, fileUrl,
+      externalUrl: externalUrl || undefined,
+      thumbnailUrl: thumbnailUrl || undefined,
+      status: currentUser?.role === 'admin' ? 'approved' : 'pending',
+      submittedBy: currentUser?._id,
       createdAt: new Date().toISOString(),
     };
     items.push(newItem);
     setStored(STORAGE_KEYS.GALLERY_ITEMS, items);
     return { data: { success: true, data: newItem } };
+  },
+  updateItem: async (id, formData) => {
+    initLocalStore();
+    const items = getStored(STORAGE_KEYS.GALLERY_ITEMS, SEED_GALLERY_ITEMS);
+    const idx = items.findIndex((i) => i._id === id);
+    if (idx === -1) {
+      const err = new Error('Item not found');
+      err.response = { status: 404, data: { success: false, message: 'Item not found' } };
+      throw err;
+    }
+    const isFormData = formData instanceof FormData;
+    const getField = (key) => (isFormData ? formData.get(key) : formData[key]);
+    const updated = { ...items[idx], updatedAt: new Date().toISOString() };
+    if (getField('title') !== undefined) updated.title = getField('title');
+    if (getField('caption') !== undefined) updated.caption = getField('caption');
+    if (getField('type') !== undefined) updated.type = getField('type');
+    if (getField('skillArea') !== undefined) updated.skillArea = getField('skillArea');
+    // Always persist the submitted external URL so clearing the field removes
+    // the saved value. An empty string clears it; a non-empty value replaces it.
+    const externalUrlVal = getField('externalUrl');
+    if (externalUrlVal !== undefined && externalUrlVal !== null) {
+      updated.externalUrl = String(externalUrlVal).trim();
+    }
+    // Persist the video thumbnail so clearing/replacing it is reflected.
+    const thumbnailVal = getField('thumbnailUrl');
+    if (thumbnailVal !== undefined && thumbnailVal !== null) {
+      updated.thumbnailUrl = String(thumbnailVal).trim();
+    }
+
+    const file = getField('file');
+    if (file && file.name) {
+      if (updated.fileUrl) {
+        try { await deleteFile(updated.fileUrl); } catch {}
+      }
+      const stored = await storeFile(file, `Gallery item: ${updated.title}`);
+      updated.filePath = stored.name;
+      updated.fileUrl = stored.dataUrl || '';
+    }
+
+    items[idx] = updated;
+    setStored(STORAGE_KEYS.GALLERY_ITEMS, items);
+    return { data: { success: true, data: updated } };
+  },
+  deleteItem: async (id) => {
+    initLocalStore();
+    const items = getStored(STORAGE_KEYS.GALLERY_ITEMS, SEED_GALLERY_ITEMS);
+    const item = items.find((i) => i._id === id);
+    if (!item) {
+      const err = new Error('Item not found');
+      err.response = { status: 404, data: { success: false, message: 'Item not found' } };
+      throw err;
+    }
+    if (item.fileUrl) {
+      try { await deleteFile(item.fileUrl); } catch {}
+    }
+    const remaining = items.filter((i) => i._id !== id);
+    setStored(STORAGE_KEYS.GALLERY_ITEMS, remaining);
+    return { data: { success: true, data: null, message: 'Item deleted' } };
   },
   pendingItems: async () => {
     initLocalStore();
@@ -2083,10 +2410,23 @@ export const localSubmissions = {
       .filter((s) => {
         if (params.class && (s.class || s.classId) !== params.class) return false;
         if (params.student && s.student !== params.student) return false;
+        if (params.academicYear) {
+          const year = getStored(STORAGE_KEYS.ACADEMIC_YEARS, SEED_YEARS)
+            .find((item) => item._id === params.academicYear);
+          if (s.academicYear) {
+            if (s.academicYear !== params.academicYear) return false;
+          } else if (year) {
+            const createdAt = new Date(s.createdAt);
+            const yearEnd = new Date(year.endDate);
+            yearEnd.setHours(23, 59, 59, 999);
+            if (createdAt < new Date(year.startDate) || createdAt > yearEnd) return false;
+          } else return false;
+        }
+        if (params.month && Number(s.month || new Date(s.createdAt).getMonth() + 1) !== Number(params.month)) return false;
         // Class teachers only see submissions of their assigned classes
         if (currentUser?.role === 'class_teacher') {
           const assigned = currentUser.assignedClasses || [];
-          return assigned.includes(s.class || s.classId);
+          return (!s.class && !s.classId) || assigned.includes(s.class || s.classId);
         }
         return true;
       })
@@ -2095,8 +2435,8 @@ export const localSubmissions = {
         const cls = classes.find((c) => c._id === s.class);
         return {
           ...s,
-          student: student || { _id: s.student, name: 'Unknown Student' },
-          class: cls || { _id: s.class, name: 'Unknown Class' },
+            student: student || (s.student ? { _id: s.student, name: 'Unknown Student' } : null),
+            class: cls || (s.class ? { _id: s.class, name: 'Unknown Class' } : null),
         };
       })
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -2203,6 +2543,182 @@ export const localSubmissions = {
         data: { ...record, student, class: cls || { _id: classId, name: 'Unknown Class' } },
       },
     };
+  },
+
+  createBatch: async (data) => {
+    initLocalStore();
+    const getField = (key) => (data instanceof FormData ? data.get(key) : data[key]);
+    const getFiles = () => (data instanceof FormData ? data.getAll('files') : data.files || []);
+    const files = getFiles();
+    const academicYear = getField('academicYear');
+    const month = Number(getField('month'));
+    let assignments;
+    try {
+      assignments = JSON.parse(getField('assignments') || '[]');
+    } catch {
+      const err = new Error('File assignments must be valid JSON');
+      err.response = { status: 400, data: { success: false, message: err.message } };
+      throw err;
+    }
+
+    const currentUser = getCurrentUser();
+    if (!currentUser) {
+      const err = new Error('Unauthorized');
+      err.response = { status: 401, data: { success: false, message: err.message } };
+      throw err;
+    }
+    if (!isManageAuthorizedLocal(currentUser)) {
+      const err = new Error('Insufficient permissions');
+      err.response = { status: 403, data: { success: false, message: err.message } };
+      throw err;
+    }
+    const unassignedBatch = assignments.length === 0;
+    if (!files.length || !academicYear || !Number.isInteger(month) || month < 1 || month > 12
+      || (!unassignedBatch && assignments.length !== files.length)) {
+      const err = new Error('A valid academic year, month, files, and file assignments are required');
+      err.response = { status: 400, data: { success: false, message: err.message } };
+      throw err;
+    }
+
+    const years = getStored(STORAGE_KEYS.ACADEMIC_YEARS, SEED_YEARS);
+    if (!years.some((year) => year._id === academicYear)) {
+      const err = new Error('Academic year not found');
+      err.response = { status: 404, data: { success: false, message: err.message } };
+      throw err;
+    }
+
+    const students = getStored(STORAGE_KEYS.STUDENTS, SEED_STUDENTS);
+    const classes = getStored(STORAGE_KEYS.CLASSES, SEED_CLASSES);
+    const submissions = getStored(STORAGE_KEYS.SUBMISSIONS, []);
+    let batchId = getField('batchId');
+    if (batchId) {
+      if (typeof batchId !== 'string' || batchId.length > 100) {
+        const err = new Error('Upload batch is invalid');
+        err.response = { status: 400, data: { success: false, message: err.message } };
+        throw err;
+      }
+      if (currentUser.role !== 'admin') {
+        const err = new Error('Only Admins can update an existing upload batch');
+        err.response = { status: 403, data: { success: false, message: err.message } };
+        throw err;
+      }
+      if (batchId.startsWith('legacy:')) {
+        const legacyId = batchId.slice('legacy:'.length);
+        const legacyIndex = submissions.findIndex((item) => item._id === legacyId && !item.batchId);
+        if (legacyIndex === -1) {
+          const err = new Error('Upload batch not found');
+          err.response = { status: 404, data: { success: false, message: err.message } };
+          throw err;
+        }
+        const legacy = submissions[legacyIndex];
+        const year = years.find((item) => item._id === academicYear);
+        const createdAt = new Date(legacy.createdAt);
+        const yearEnd = new Date(year.endDate);
+        yearEnd.setHours(23, 59, 59, 999);
+        const belongsToYear = legacy.academicYear
+          ? legacy.academicYear === academicYear
+          : createdAt >= new Date(year.startDate) && createdAt <= yearEnd;
+        const legacyMonth = Number(legacy.month || createdAt.getMonth() + 1);
+        if (!belongsToYear || legacyMonth !== month) {
+          const err = new Error('Upload batch does not belong to the selected year and month');
+          err.response = { status: 400, data: { success: false, message: err.message } };
+          throw err;
+        }
+        submissions[legacyIndex] = { ...legacy, academicYear, month, batchId };
+      } else if (!submissions.some((item) => (
+        item.batchId === batchId && item.academicYear === academicYear && Number(item.month) === month
+      ))) {
+        const err = new Error('Upload batch not found for the selected year and month');
+        err.response = { status: 404, data: { success: false, message: err.message } };
+        throw err;
+      }
+    } else {
+      batchId = `batch_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    const created = [];
+    const assignedIndexes = new Set();
+    const uploadAssignments = unassignedBatch
+      ? files.map((_, fileIndex) => ({ fileIndex }))
+      : assignments;
+    for (const assignment of uploadAssignments) {
+      const index = Number(assignment.fileIndex);
+      const file = files[index];
+      const student = assignment.student && students.find((item) => item._id === assignment.student);
+      if (!Number.isInteger(index) || !file || assignedIndexes.has(index)
+        || (!unassignedBatch && (!student || (student.class?._id || student.class) !== assignment.class))) {
+        const err = new Error('Every file must be assigned to a student in the selected class');
+        err.response = { status: 400, data: { success: false, message: err.message } };
+        throw err;
+      }
+      assignedIndexes.add(index);
+      if (!unassignedBatch && currentUser.role === 'class_teacher' && !(currentUser.assignedClasses || []).includes(assignment.class)) {
+        const err = new Error('Not assigned to one or more selected classes');
+        err.response = { status: 403, data: { success: false, message: err.message } };
+        throw err;
+      }
+
+      const stored = await storeFile(file, `Kanchi Reads ${years.find((year) => year._id === academicYear).label} ${month}`);
+      const record = {
+        _id: `sub_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        student: student?._id || null,
+        class: assignment.class || null,
+        section: student?.section || undefined,
+        academicYear,
+        month,
+        batchId,
+        submittedBy: currentUser._id,
+        submittedByName: currentUser.name,
+files: [{
+          id: stored.id,
+          name: stored.name,
+          originalName: stored.name,
+          fileName: stored.name,
+          mimeType: stored.type,
+          type: stored.type,
+          fileSize: stored.size,
+        }],
+        createdAt: new Date().toISOString(),
+      };
+      submissions.push(record);
+      created.push({
+        ...record,
+        student: student || null,
+        class: classes.find((item) => item._id === assignment.class) || (assignment.class ? { _id: assignment.class, name: 'Unknown Class' } : null),
+      });
+    }
+
+    setStored(STORAGE_KEYS.SUBMISSIONS, submissions);
+    return { data: { success: true, data: created, message: 'Monthly student work uploaded successfully' } };
+  },
+
+  removeBatch: async (batchId) => {
+    initLocalStore();
+    const currentUser = getCurrentUser();
+    if (currentUser?.role !== 'admin') {
+      const err = new Error('Only Admins can delete upload batches');
+      err.response = { status: 403, data: { success: false, message: err.message } };
+      throw err;
+    }
+    if (typeof batchId !== 'string') {
+      const err = new Error('Upload batch is invalid');
+      err.response = { status: 400, data: { success: false, message: err.message } };
+      throw err;
+    }
+
+    const submissions = getStored(STORAGE_KEYS.SUBMISSIONS, []);
+    let remaining = submissions.filter((submission) => submission.batchId !== batchId);
+    if (remaining.length === submissions.length && batchId.startsWith('legacy:')) {
+      const legacyId = batchId.slice('legacy:'.length);
+      remaining = submissions.filter((submission) => submission._id !== legacyId || submission.batchId);
+    }
+    if (remaining.length === submissions.length) {
+      const err = new Error('Upload batch not found');
+      err.response = { status: 404, data: { success: false, message: err.message } };
+      throw err;
+    }
+    setStored(STORAGE_KEYS.SUBMISSIONS, remaining);
+    return { data: { success: true, data: null, message: 'Monthly upload batch deleted successfully' } };
   },
 
   update: async (id, data) => {
@@ -2313,9 +2829,106 @@ export const localSubmissions = {
       }
     }
 
-    submissions.splice(idx, 1);
+submissions.splice(idx, 1);
     setStored(STORAGE_KEYS.SUBMISSIONS, submissions);
     return { data: { success: true, data: null, message: 'Submission deleted successfully' } };
+  },
+
+  // Replace a single file inside a submission, keeping the same submission,
+  // month and batch. Does not create a new submission or batch.
+  replaceFile: async (id, fileId, data) => {
+    initLocalStore();
+    const currentUser = getCurrentUser();
+    if (!isManageAuthorizedLocal(currentUser)) {
+      const err = new Error('Insufficient permissions');
+      err.response = { status: 403, data: { success: false, message: err.message } };
+      throw err;
+    }
+    const submissions = getStored(STORAGE_KEYS.SUBMISSIONS, []);
+    const idx = submissions.findIndex((s) => s._id === id);
+    if (idx === -1) {
+      const err = new Error('Submission not found');
+      err.response = { status: 404, data: { success: false, message: err.message } };
+      throw err;
+    }
+    const target = submissions[idx];
+    if (currentUser.role === 'class_teacher' && !(currentUser.assignedClasses || []).includes(target.class)) {
+      const err = new Error('Not assigned to this class');
+      err.response = { status: 403, data: { success: false, message: err.message } };
+      throw err;
+    }
+    const files = target.files || [];
+    const fIndex = files.findIndex((f) => f.id === fileId || f.fileName === fileId || f.originalName === fileId);
+    if (fIndex === -1) {
+      const err = new Error('File not found');
+      err.response = { status: 404, data: { success: false, message: err.message } };
+      throw err;
+    }
+    const file = data instanceof FormData ? data.get('file') : data?.file;
+    if (!file || !file.name) {
+      const err = new Error('A replacement file is required');
+      err.response = { status: 400, data: { success: false, message: err.message } };
+      throw err;
+    }
+    const stored = await storeFile(file, 'Kanchi Reads replacement');
+    const newFile = {
+      id: stored.id,
+      name: stored.name,
+      originalName: file.name || stored.name,
+      fileName: stored.name,
+      mimeType: stored.type,
+      type: stored.type,
+      fileSize: stored.size,
+    };
+    const newFiles = files.slice();
+    newFiles[fIndex] = newFile;
+    // Remove the previous stored blob (best-effort).
+    if (files[fIndex]?.id) { try { await deleteFile(files[fIndex].id); } catch { /* ignore */ } }
+    submissions[idx] = { ...target, files: newFiles, updatedAt: new Date().toISOString() };
+    setStored(STORAGE_KEYS.SUBMISSIONS, submissions);
+    return { data: { success: true, data: submissions[idx], message: 'File replaced' } };
+  },
+
+  // Delete a single file from a submission. Removes the submission only when
+  // its last file is removed; other files and batches are untouched.
+  removeFile: async (id, fileId) => {
+    initLocalStore();
+    const currentUser = getCurrentUser();
+    if (!isManageAuthorizedLocal(currentUser)) {
+      const err = new Error('Insufficient permissions');
+      err.response = { status: 403, data: { success: false, message: err.message } };
+      throw err;
+    }
+    const submissions = getStored(STORAGE_KEYS.SUBMISSIONS, []);
+    const idx = submissions.findIndex((s) => s._id === id);
+    if (idx === -1) {
+      const err = new Error('Submission not found');
+      err.response = { status: 404, data: { success: false, message: err.message } };
+      throw err;
+    }
+    const target = submissions[idx];
+    if (currentUser.role === 'class_teacher' && !(currentUser.assignedClasses || []).includes(target.class)) {
+      const err = new Error('Not assigned to this class');
+      err.response = { status: 403, data: { success: false, message: err.message } };
+      throw err;
+    }
+    const files = target.files || [];
+    const fIndex = files.findIndex((f) => f.id === fileId || f.fileName === fileId || f.originalName === fileId);
+    if (fIndex === -1) {
+      const err = new Error('File not found');
+      err.response = { status: 404, data: { success: false, message: err.message } };
+      throw err;
+    }
+    const removed = files[fIndex];
+    const newFiles = files.filter((_, i) => i !== fIndex);
+    if (removed?.id) { try { await deleteFile(removed.id); } catch { /* ignore */ } }
+    if (newFiles.length === 0) {
+      submissions.splice(idx, 1);
+    } else {
+      submissions[idx] = { ...target, files: newFiles, updatedAt: new Date().toISOString() };
+    }
+    setStored(STORAGE_KEYS.SUBMISSIONS, submissions);
+    return { data: { success: true, data: null, message: 'File deleted' } };
   },
 };
 
@@ -2381,6 +2994,10 @@ export const localReports = {
         assignedAreaIds.includes(cp.skillArea?._id || cp.skillArea) ||
         scopedSubSkillIds.includes(cp.subSkill?._id || cp.subSkill)
       );
+      const scopedClassroom = classroomPerformances.filter((cp) =>
+        assignedAreaIds.includes(cp.skillArea?._id || cp.skillArea) &&
+        scopedSubSkillIds.includes(cp.subSkill?._id || cp.subSkill)
+      );
 
       const assessedStudentIds = new Set([
         ...scopedAssessments.map((a) => a.student?._id || a.student),
@@ -2400,7 +3017,8 @@ export const localReports = {
             totalAssessments: scopedAssessments.filter((a) => a.status === 'approved').length,
             assessmentsPending: scopedAssessments.filter((a) => a.status === 'submitted' || a.status === 'draft').length,
             competitionPerformances: scopedCompetition.length,
-            totalRecords: scopedAssessments.length + scopedCompetition.length,
+            classroomPerformances: scopedClassroom.length,
+            totalRecords: scopedAssessments.length + scopedCompetition.length + scopedClassroom.length,
           },
         },
       };
@@ -2487,7 +3105,7 @@ export const localReports = {
       }
     }
 
-    const reportText = `KSV Skill Sets - Student Skill Report\nGenerated: ${new Date().toLocaleDateString()}\nStudent: ${student.name} (${student.admissionNumber})\nClass: ${student.class?.name || student.class}\n`;
+    const reportText = `Kanchi Skill Education - Student Skill Report\nGenerated: ${new Date().toLocaleDateString()}\nStudent: ${student.name} (${student.admissionNumber})\nClass: ${student.class?.name || student.class}\n`;
     return { data: new Blob([reportText], { type: 'application/pdf' }) };
   },
 
@@ -2547,32 +3165,6 @@ export const localCompetitions = {
   getResults: async () => ({ data: { success: true, data: [] } }),
 };
 
-// â”€â”€ Announcements Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-export const localAnnouncements = {
-  list: async () => {
-    initLocalStore();
-    return { data: { success: true, data: getStored(STORAGE_KEYS.ANNOUNCEMENTS, SEED_ANNOUNCEMENTS) } };
-  },
-  create: async (data) => {
-    initLocalStore();
-    const list = getStored(STORAGE_KEYS.ANNOUNCEMENTS, SEED_ANNOUNCEMENTS);
-    const newAnn = { _id: `ann_${Date.now()}`, createdAt: new Date().toISOString(), ...data };
-    list.unshift(newAnn);
-    setStored(STORAGE_KEYS.ANNOUNCEMENTS, list);
-    return { data: { success: true, data: newAnn } };
-  },
-  update: async (id, data) => {
-    initLocalStore();
-    const list = getStored(STORAGE_KEYS.ANNOUNCEMENTS, SEED_ANNOUNCEMENTS);
-    const idx = list.findIndex((a) => a._id === id);
-    if (idx !== -1) {
-      list[idx] = { ...list[idx], ...data };
-      setStored(STORAGE_KEYS.ANNOUNCEMENTS, list);
-    }
-    return { data: { success: true, data: list[idx] } };
-  },
-};
-
 // â”€â”€ Parents Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const localParents = {
   myChildren: async () => {
@@ -2627,6 +3219,19 @@ export const localUsers = {
     }
     const { password, ...safe } = users[idx] || {};
     return { data: { success: true, data: safe } };
+  },
+  remove: async (id) => {
+    initLocalStore();
+    const users = getStored(STORAGE_KEYS.USERS, DEMO_USERS);
+    const idx = users.findIndex((u) => u._id === id);
+    if (idx === -1) {
+      const err = new Error('User not found');
+      err.response = { status: 404, data: { success: false, message: 'User not found' } };
+      throw err;
+    }
+    users.splice(idx, 1);
+    setStored(STORAGE_KEYS.USERS, users);
+    return { data: { success: true, message: 'User permanently deleted' } };
   },
   resetPassword: async () => ({ data: { success: true, message: 'Password reset' } }),
   changePassword: async () => ({ data: { success: true, message: 'Password changed' } }),

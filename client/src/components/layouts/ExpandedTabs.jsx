@@ -5,7 +5,7 @@ import { Home, Info, BookOpen, Award, User, Image, LayoutDashboard } from 'lucid
 const TABS = [
   { id: 'home', label: 'Home', to: '/home', icon: Home },
   { id: 'about', label: 'About', to: '/about', icon: Info },
-  { id: 'academics', label: 'Academics', to: '/academics', icon: BookOpen },
+  { id: 'academics', label: 'Kanchi Reads', to: '/academics', icon: BookOpen },
   { id: 'skills', label: 'Skills', to: '/skills', icon: Award },
   { id: 'profile', label: 'Profile', to: '/profile', icon: User },
   { id: 'gallery', label: 'Gallery', to: '/gallery', icon: Image },
@@ -17,7 +17,7 @@ function getActiveTabId(pathname) {
   return match ? match.id : null;
 }
 
-export default function ExpandedTabs({ className = '' }) {
+export default function ExpandedTabs({ className = '', variant = 'default' }) {
   const location = useLocation();
   const [hoveredId, setHoveredId] = useState(null);
   const [focusedId, setFocusedId] = useState(null);
@@ -70,10 +70,24 @@ export default function ExpandedTabs({ className = '' }) {
               onMouseLeave={() => setHoveredId(null)}
               onFocus={() => setFocusedId(tab.id)}
               onBlur={() => setFocusedId(null)}
-              className={`group relative flex h-10 items-center justify-center rounded-xl px-3 outline-none transition-all duration-300 ease-out focus-visible:ring-2 focus-visible:ring-teal-300/70 ${
-                isActive
-                  ? 'bg-teal-500 text-slate-900 shadow-sm'
-                  : 'text-slate-200 hover:bg-white/10 hover:text-white'
+              className={`group relative flex h-10 items-center justify-center rounded-xl px-3 outline-none transition-all duration-300 ease-out ${
+                variant === 'library'
+                  ? `focus-visible:ring-2 focus-visible:ring-[#c9a227]/80 ${
+                      isActive
+                        ? 'bg-[#f5f0e6] text-[#0f2342] font-semibold shadow-sm'
+                        : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                    }`
+                  : variant === 'navy-white'
+                  ? `focus-visible:ring-2 focus-visible:ring-white/80 ${
+                      isActive
+                        ? 'bg-white text-primary shadow-sm'
+                        : 'text-white hover:bg-white/15 hover:text-white'
+                    }`
+                  : `focus-visible:ring-2 focus-visible:ring-primary/70 ${
+                      isActive
+                        ? 'bg-primary text-white shadow-sm'
+                        : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                    }`
               }`}
               title={tab.label}
             >

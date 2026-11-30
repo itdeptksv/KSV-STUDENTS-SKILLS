@@ -17,7 +17,9 @@ export default function AdminDashboard() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-slate-800 mb-6">Admin Dashboard</h1>
+      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-primary rounded-2xl p-6 text-white shadow-sm mb-6">
+        <h1 className="text-2xl font-bold">Admin Dashboard</h1>
+      </div>
 
       {/* Primary stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-4">
@@ -49,7 +51,7 @@ export default function AdminDashboard() {
           { to: '/dashboard/reports',     label: 'Reports',             icon: Bell,         desc: 'Generate and download reports' },
           { to: '/dashboard/classes',     label: 'Classes',             icon: School,       desc: 'Manage classes and sections' },
           { to: '/dashboard/academic',    label: 'Academic Years',      icon: BookOpen,     desc: 'Manage academic years and terms' },
-          { to: '/dashboard/academics',   label: 'Academics',           icon: Upload,       desc: 'Upload and review student work submissions' },
+          { to: '/dashboard/academics',   label: 'Kanchi Reads',           icon: Upload,       desc: 'Upload and review student work submissions' },
         ].map(({ to, label, icon: Icon, desc }) => (
           <Link key={to} to={to} className="bg-white rounded-xl border border-slate-200 p-5 hover:shadow-md transition-shadow flex items-start gap-4">
             <div className="p-2.5 bg-blue-50 rounded-lg text-blue-600"><Icon size={20} /></div>

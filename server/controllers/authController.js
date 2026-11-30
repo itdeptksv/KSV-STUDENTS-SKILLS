@@ -1,9 +1,11 @@
-const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const bcrypt = require('bcryptjs');
+const { findOne, findById, create, update } = require('../services/firestoreService');
 const DEMO_USERS = require('../config/demoUsers');
 const { ok } = require('../utils/response');
 const audit = require('../utils/audit');
+
+const isLocalMode = () => process.env.LOCAL_MODE === 'true';
 
 const signAccess = (id) =>
   jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '15m' });
@@ -17,54 +19,41 @@ exports.login = async (req, res, next) => {
     if (!email || !password)
       return res.status(400).json({ success: false, message: 'Email and password required' });
 
-    const isLocalMode = process.env.LOCAL_MODE === 'true' || mongoose.connection.readyState !== 1;
-    if (isLocalMode) {
+    if (isLocalMode()) {
       const demo = DEMO_USERS.find((u) => u.email.toLowerCase() === email.toLowerCase());
       if (!demo || !demo.isActive || password !== demo.password) {
         return res.status(401).json({ success: false, message: 'Invalid credentials' });
       }
-
       const accessToken = signAccess(demo._id);
       const refreshToken = signRefresh(demo._id);
-
       await audit(demo._id, 'LOGIN', 'User', demo._id, null, req.ip);
-
       return ok(res, {
-        accessToken,
-        refreshToken,
-        user: {
-          _id: demo._id,
-          name: demo.name,
-          email: demo.email,
-          role: demo.role,
-          assignedClasses: demo.assignedClasses || [],
-          assignedSkillAreas: demo.assignedSkillAreas || [],
-          assignedSubSkills: demo.assignedSubSkills || [],
-        },
+        accessToken, refreshToken,
+        user: { _id: demo._id, name: demo.name, email: demo.email, role: demo.role,
+          assignedClasses: demo.assignedClasses || [], assignedSkillAreas: demo.assignedSkillAreas || [],
+          assignedSubSkills: demo.assignedSubSkills || [] },
       }, 'Login successful');
     }
 
-    const user = await User.findOne({ email }).select('+password +refreshTokens');
+    const user = await findOne('users', { email: email.toLowerCase() });
     if (!user || !user.isActive)
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
 
-    const valid = await user.comparePassword(password);
+    const valid = await bcrypt.compare(password, user.password);
     if (!valid)
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
 
     const accessToken = signAccess(user._id);
     const refreshToken = signRefresh(user._id);
 
-    user.refreshTokens = [...(user.refreshTokens || []).slice(-4), refreshToken];
-    user.lastLogin = new Date();
-    await user.save();
+    const tokens = [...((user.refreshTokens || []).slice(-4)), refreshToken];
+    await update('users', user._id, { refreshTokens: tokens, lastLogin: new Date().toISOString() });
 
     await audit(user._id, 'LOGIN', 'User', user._id, null, req.ip);
 
-    ok(res, { accessToken, refreshToken, user: user.toSafeObject() }, 'Login successful');
-  } catch (err) {
-    next(err);
-  }
+    const { password: _p, refreshTokens: _rt, ...safeUser } = user;
+    ok(res, { accessToken, refreshToken, user: safeUser }, 'Login successful');
+  } catch (err) { next(err); }
 };
 
 exports.refresh = async (req, res, next) => {
@@ -80,75 +69,60 @@ exports.refresh = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'Invalid or expired refresh token' });
     }
 
-    const isLocalMode = process.env.LOCAL_MODE === 'true' || mongoose.connection.readyState !== 1;
-    if (isLocalMode) {
+    if (isLocalMode()) {
       const demo = DEMO_USERS.find((u) => u._id === decoded.id);
-      if (!demo || !demo.isActive) {
+      if (!demo || !demo.isActive)
         return res.status(401).json({ success: false, message: 'User not found or inactive' });
-      }
-      const newAccess = signAccess(demo._id);
-      const newRefresh = signRefresh(demo._id);
-      return ok(res, { accessToken: newAccess, refreshToken: newRefresh });
+      return ok(res, { accessToken: signAccess(demo._id), refreshToken: signRefresh(demo._id) });
     }
 
-    const user = await User.findById(decoded.id).select('+refreshTokens');
-    if (!user || !user.isActive || !user.refreshTokens?.includes(refreshToken))
+    const user = await findById('users', decoded.id);
+    if (!user || !user.isActive || !(user.refreshTokens || []).includes(refreshToken))
       return res.status(401).json({ success: false, message: 'Refresh token revoked' });
 
     const newAccess = signAccess(user._id);
     const newRefresh = signRefresh(user._id);
-
-    user.refreshTokens = user.refreshTokens.filter((t) => t !== refreshToken);
-    user.refreshTokens.push(newRefresh);
-    await user.save();
+    const tokens = (user.refreshTokens || []).filter((t) => t !== refreshToken).concat(newRefresh);
+    await update('users', user._id, { refreshTokens: tokens });
 
     ok(res, { accessToken: newAccess, refreshToken: newRefresh });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };
 
 exports.logout = async (req, res, next) => {
   try {
-    const isLocalMode = process.env.LOCAL_MODE === 'true' || mongoose.connection.readyState !== 1;
-    if (isLocalMode) {
-      if (req.user?._id) {
-        await audit(req.user._id, 'LOGOUT', 'User', req.user._id, null, req.ip);
-      }
+    if (isLocalMode()) {
+      if (req.user?._id) await audit(req.user._id, 'LOGOUT', 'User', req.user._id, null, req.ip);
       return ok(res, null, 'Logged out');
     }
-
     const { refreshToken } = req.body;
-    const user = await User.findById(req.user._id).select('+refreshTokens');
+    const user = await findById('users', req.user._id);
     if (user && refreshToken) {
-      user.refreshTokens = (user.refreshTokens || []).filter((t) => t !== refreshToken);
-      await user.save();
+      const tokens = (user.refreshTokens || []).filter((t) => t !== refreshToken);
+      await update('users', user._id, { refreshTokens: tokens });
     }
     await audit(req.user._id, 'LOGOUT', 'User', req.user._id, null, req.ip);
     ok(res, null, 'Logged out');
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };
 
-exports.me = async (req, res) => {
-  ok(res, req.user);
-};
+exports.me = (req, res) => ok(res, req.user);
 
-// Bootstrap: create first admin — protected by ADMIN_SETUP_TOKEN
 exports.setupAdmin = async (req, res, next) => {
   try {
     const { setupToken, name, email, password } = req.body;
     if (!setupToken || setupToken !== process.env.ADMIN_SETUP_TOKEN)
       return res.status(403).json({ success: false, message: 'Invalid setup token' });
 
-    const existing = await User.findOne({ role: 'admin' });
+    const existing = await findOne('users', { role: 'admin' });
     if (existing)
       return res.status(409).json({ success: false, message: 'Admin already exists' });
 
-    const admin = await User.create({ name, email, password, role: 'admin' });
+    const hashed = await bcrypt.hash(password, 12);
+    const admin = await create('users', {
+      name, email: email.toLowerCase(), password: hashed, role: 'admin',
+      isActive: true, assignedClasses: [], assignedSkillAreas: [],
+    });
     ok(res, { id: admin._id, email: admin.email }, 'Admin created', 201);
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };

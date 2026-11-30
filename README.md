@@ -1,4 +1,4 @@
-# KSV Skill Sets — Student Skills Development Portal
+# Kanchi Skill Education — Student Skills Development Portal
 
 ## Overview
 A full-stack MERN application for managing student skill assessments, competitions, gallery, and reports.

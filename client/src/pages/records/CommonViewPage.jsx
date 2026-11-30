@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   classroomPerformances as classroomApi,
   competitionPerformances as competitionApi,
@@ -10,6 +10,7 @@ import {
   reports as reportsApi,
 } from '../../services';
 import { useAuth } from '../../context/AuthContext';
+import SchoolBrand from '../../components/common/SchoolBrand';
 import { getMe } from '../../services/auth';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
@@ -30,22 +31,19 @@ import {
   CheckCircle,
   Calendar,
   User,
-  GraduationCap,
   Award,
   ShieldCheck,
   AlertCircle,
   Download,
   LayoutDashboard,
-  LogOut,
   School,
   Users,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { formatDate, LEVEL_LABELS, LEVEL_COLORS } from '../../utils/helpers';
+import StaffHeaderActions from '../../components/layouts/StaffHeaderActions';
 
 export default function CommonViewPage() {
-  const { user: authUser, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user: authUser } = useAuth();
 
   // Active user profile (automatically synchronized with latest admin assignments)
   const [user, setUser] = useState(authUser);
@@ -125,13 +123,6 @@ export default function CommonViewPage() {
   useEffect(() => {
     loadRecords();
   }, [loadRecords]);
-
-  // Handle logout directly from Common View Page
-  const handleLogout = async () => {
-    await logout();
-    toast.success('Logged out successfully');
-    navigate('/login', { replace: true });
-  };
 
   // Role Access Label Description & Permissions
   const roleAccessInfo = useMemo(() => {
@@ -330,48 +321,28 @@ export default function CommonViewPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col">
       {/* Top Header Navbar */}
-      <header className="bg-[#1e3a5f] text-white sticky top-0 z-30 shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <header className="bg-gradient-to-r from-slate-900 via-slate-800 to-primary text-white sticky top-0 z-30 shadow-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-white/10 rounded-xl text-teal-400">
-              <GraduationCap size={22} />
-            </div>
             <div>
-              <span className="font-bold text-sm sm:text-base tracking-wide text-white block leading-tight">KSV Skill Sets</span>
-              <span className="text-[11px] text-teal-300 font-medium block leading-tight">Common Display Portal</span>
+              <SchoolBrand size="common" />
+              <span className="text-[11px] text-white/80 font-medium block leading-tight">Common Display Portal</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
-            <div className="text-right hidden sm:block">
-              <p className="text-xs font-semibold text-white">{activeUser?.name || 'Staff User'}</p>
-              <div className="flex items-center justify-end gap-1.5 mt-0.5">
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${roleAccessInfo.color}`}>
-                  {roleAccessInfo.badge}
-                </span>
-                <span className="text-[11px] text-slate-300">{activeUser?.email || ''}</span>
-              </div>
-            </div>
-
             {/* Dashboard Button */}
             <Link
               to="/dashboard"
-              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 bg-teal-500 hover:bg-teal-400 text-slate-900 text-xs font-bold rounded-xl shadow transition-colors shrink-0"
+              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 bg-white hover:bg-slate-100 text-primary text-xs font-bold rounded-xl shadow transition-colors shrink-0"
               title={`Open ${roleAccessInfo.dashboardLabel}`}
             >
               <LayoutDashboard size={15} />
               <span>Dashboard</span>
             </Link>
 
-            {/* Logout Button */}
-            <button
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-xl border border-white/10 transition-colors shrink-0"
-              title="Logout from portal"
-            >
-              <LogOut size={14} className="text-slate-300" />
-              Logout
-            </button>
+            {/* Shared staff header: photo · name · ID · role · logout */}
+            <StaffHeaderActions />
           </div>
         </div>
       </header>

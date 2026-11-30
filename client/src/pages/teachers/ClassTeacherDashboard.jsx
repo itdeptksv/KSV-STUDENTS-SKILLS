@@ -442,31 +442,31 @@ export default function ClassTeacherDashboard() {
   return (
     <div className="space-y-6">
       {/* Top Welcome & Assignment Header */}
-      <div className="bg-gradient-to-r from-teal-700 to-teal-900 rounded-2xl p-6 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-[#1E3A5F] to-[#0F172A] rounded-2xl p-6 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-500/30 text-teal-100 border border-teal-400/30">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/10 text-white border border-white/20">
               Class Teacher Dashboard
             </span>
           </div>
           <h1 className="text-2xl font-bold">Welcome, {user?.name || 'Teacher'}</h1>
-          <p className="text-teal-100 text-sm mt-1">
+          <p className="text-slate-200 text-sm mt-1">
             Manage student records and upload assessments for your assigned classes.
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          <div className="bg-teal-800/80 backdrop-blur rounded-xl px-4 py-2.5 border border-teal-600/50">
-            <p className="text-xs text-teal-200 uppercase font-semibold tracking-wider">Assigned Classes</p>
+          <div className="bg-[#0F172A]/80 backdrop-blur rounded-xl px-4 py-2.5 border border-[#294b75]/50">
+            <p className="text-xs text-slate-200 uppercase font-semibold tracking-wider">Assigned Classes</p>
             <div className="flex flex-wrap gap-1.5 mt-1">
               {assignedClasses.length > 0 ? (
                 assignedClasses.map((c) => (
-                  <span key={c._id} className="text-xs font-bold bg-white text-teal-900 px-2 py-0.5 rounded shadow-sm">
+                  <span key={c._id} className="text-xs font-bold bg-white text-[#0F172A] px-2 py-0.5 rounded shadow-sm">
                     {c.name}
                   </span>
                 ))
               ) : (
-                <span className="text-xs text-teal-300">None assigned</span>
+                <span className="text-xs text-slate-300">None assigned</span>
               )}
             </div>
           </div>
@@ -482,19 +482,19 @@ export default function ClassTeacherDashboard() {
 
       {/* KPI Stats Scoped to Assigned Classes */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <StatCard title="Assigned Students" value={stats?.students ?? students.length} icon={Users} color="teal" />
+        <StatCard title="Assigned Students" value={stats?.students ?? students.length} icon={Users} color="blue" />
         <StatCard title="Assigned Classes" value={stats?.classes ?? assignedClasses.length} icon={BookOpen} color="blue" />
         <StatCard title="Classroom Records" value={stats?.classroomPerformances ?? 0} icon={ClipboardList} color="purple" />
-        <StatCard title="Approved Assessments" value={stats?.totalAssessments ?? 0} icon={CheckCircle} color="green" />
+        <StatCard title="Approved Assessments" value={stats?.totalAssessments ?? 0} icon={CheckCircle} color="blue" />
         <StatCard title="Pending Review" value={stats?.assessmentsPending ?? 0} icon={ClipboardList} color="yellow" />
       </div>
 
       {/* Upload & Add Records Action Center (Dashboard requirement) */}
-      <div className="bg-white rounded-xl border border-teal-100 shadow-sm p-5">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
           <div>
             <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <Upload size={18} className="text-teal-600" />
+              <Upload size={18} className="text-[#1E3A5F]" />
               Upload & Record Management
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -502,7 +502,7 @@ export default function ClassTeacherDashboard() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setClassroomModal(true)} className="bg-teal-600 hover:bg-teal-700 text-xs">
+            <Button onClick={() => setClassroomModal(true)} className="bg-[#1E3A5F] hover:bg-[#294b75] text-xs">
               <Plus size={15} />
               Record Classroom Performance
             </Button>
@@ -518,8 +518,8 @@ export default function ClassTeacherDashboard() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
-          <div className="p-3.5 bg-teal-50/50 rounded-xl border border-teal-100 flex items-start gap-3">
-            <div className="p-2 bg-teal-100 text-teal-700 rounded-lg">
+          <div className="p-3.5 bg-blue-50/50 rounded-xl border border-blue-100 flex items-start gap-3">
+            <div className="p-2 bg-blue-100 text-[#1E3A5F] rounded-lg">
               <BookOpen size={18} />
             </div>
             <div>
@@ -556,7 +556,7 @@ export default function ClassTeacherDashboard() {
                 onClick={() => setRecordsTab('classroom')}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${
                   recordsTab === 'classroom'
-                    ? 'bg-teal-600 text-white shadow-sm'
+                    ? 'bg-[#1E3A5F] text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -576,7 +576,7 @@ export default function ClassTeacherDashboard() {
                 Competition Records ({recentCompetitions.length})
               </button>
             </div>
-            <Link to="/dashboard/view" className="text-xs font-semibold text-teal-700 hover:text-teal-800">
+            <Link to="/dashboard/view" className="text-xs font-semibold text-[#1E3A5F] hover:text-[#0F172A]">
               View All in View Page &rarr;
             </Link>
           </div>
@@ -615,7 +615,7 @@ export default function ClassTeacherDashboard() {
                         <td className="px-4 py-2.5 text-slate-600">{r.student?.name || 'Student'}</td>
                         <td className="px-4 py-2.5 text-slate-500">{r.subSkill?.name || 'Sub-skill'}</td>
                         <td className="px-4 py-2.5">
-                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-teal-50 text-teal-700">
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-[#1E3A5F]">
                             {r.level || r.performanceLevel}
                           </span>
                         </td>
@@ -780,7 +780,7 @@ export default function ClassTeacherDashboard() {
               placeholder="Search by name or admission..."
               value={studentSearch}
               onChange={(e) => setStudentSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]"
             />
           </div>
         </div>
@@ -807,7 +807,7 @@ export default function ClassTeacherDashboard() {
                       <StudentAvatar student={s} size="sm" showName={true} />
                     </td>
                     <td className="px-4 py-2.5 text-slate-600">
-                      <span className="bg-teal-50 text-teal-700 font-medium px-2 py-0.5 rounded">
+                      <span className="bg-blue-50 text-[#1E3A5F] font-medium px-2 py-0.5 rounded">
                         {s.class?.name || 'Class 5'} - {s.section}
                       </span>
                     </td>
@@ -816,7 +816,7 @@ export default function ClassTeacherDashboard() {
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => openClassroomForStudent(s)}
-                          className="px-2 py-1 text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 rounded border border-teal-200 transition-colors"
+                          className="px-2 py-1 text-xs font-medium text-[#1E3A5F] bg-blue-50 hover:bg-blue-100 rounded border border-blue-200 transition-colors"
                         >
                           + Classroom
                         </button>
@@ -983,10 +983,10 @@ export default function ClassTeacherDashboard() {
                 type="file"
                 accept="image/*,.doc,.docx"
                 onChange={(e) => setCrFile(e.target.files[0])}
-                className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"
+                className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-blue-50 file:text-[#1E3A5F] hover:file:bg-blue-100"
               />
               {crFile && (
-                <p className="text-[11px] text-teal-600 mt-1 flex items-center gap-1">
+                <p className="text-[11px] text-[#1E3A5F] mt-1 flex items-center gap-1">
                   <Upload size={12} /> Selected: {crFile.name}
                 </p>
               )}
@@ -998,10 +998,10 @@ export default function ClassTeacherDashboard() {
                 type="file"
                 accept=".pdf,application/pdf"
                 onChange={(e) => setCrPdfFile(e.target.files[0])}
-                className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"
+                className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-blue-50 file:text-[#1E3A5F] hover:file:bg-blue-100"
               />
               {crPdfFile && (
-                <p className="text-[11px] text-teal-600 mt-1 flex items-center gap-1">
+                <p className="text-[11px] text-[#1E3A5F] mt-1 flex items-center gap-1">
                   <FileText size={12} /> Selected PDF: {crPdfFile.name}
                 </p>
               )}
@@ -1012,7 +1012,7 @@ export default function ClassTeacherDashboard() {
             <Button variant="secondary" type="button" onClick={() => setClassroomModal(false)}>
               Cancel
             </Button>
-            <Button type="submit" loading={saving} className="bg-teal-600 hover:bg-teal-700">
+            <Button type="submit" loading={saving} className="bg-[#1E3A5F] hover:bg-[#294b75]">
               Save Record
             </Button>
           </div>
@@ -1407,7 +1407,7 @@ export default function ClassTeacherDashboard() {
             ) : (
               <div>
                 <span className="text-slate-400 font-medium">Performance Level:</span>
-                <p className="font-semibold text-teal-700">{viewRecord.level || viewRecord.performanceLevel}</p>
+                <p className="font-semibold text-[#1E3A5F]">{viewRecord.level || viewRecord.performanceLevel}</p>
               </div>
             )}
 
@@ -1461,7 +1461,7 @@ export default function ClassTeacherDashboard() {
                     .filter((f, i, arr) => arr.findIndex(x => (x.id || x.name) === (f.id || f.name)) === i)
                     .map((att, idx) => (
                       <div key={idx} className="flex items-center gap-2 p-1.5 bg-slate-50 rounded border border-slate-200">
-                        <FileText size={14} className="text-teal-600" />
+                        <FileText size={14} className="text-[#1E3A5F]" />
                         <span className="font-medium text-slate-700 truncate flex-1">{att.name}</span>
                         {att.dataUrl && (
                           <a
@@ -1469,7 +1469,7 @@ export default function ClassTeacherDashboard() {
                             download={att.name}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-teal-600 hover:text-teal-800 font-medium inline-flex items-center gap-1"
+                            className="text-[#1E3A5F] hover:text-[#0F172A] font-medium inline-flex items-center gap-1"
                           >
                             Download / Open PDF
                           </a>

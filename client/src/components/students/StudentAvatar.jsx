@@ -50,7 +50,7 @@ export default function StudentAvatar({ student, size = 'md', showName = false, 
         />
       ) : (
         <div
-          className={`${sizeClass} rounded-full bg-teal-100 text-teal-600 flex items-center justify-center font-medium border border-slate-200 flex-shrink-0`}
+          className={`${sizeClass} rounded-full bg-primary/10 text-primary flex items-center justify-center font-medium border border-primary/20 flex-shrink-0`}
           style={{ width: avatarSize, height: avatarSize }}
         >
           {student?.photo ? (

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { users as usersApi, classes as classesApi, skills as skillsApi } from '../../services';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,9 +11,12 @@ import Badge from '../../components/common/Badge';
 import Pagination from '../../components/common/Pagination';
 import EmptyState from '../../components/common/EmptyState';
 import { PageLoader } from '../../components/common/Spinner';
-import { Plus, Search, Edit } from 'lucide-react';
+import { Plus, Search, Edit, Power, Trash2, User, ImagePlus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ROLE_LABELS } from '../../utils/helpers';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { uploadStaffPhoto, validatePhotoFile } from '../../services/staffPhoto';
+import { useAuth } from '../../context/AuthContext';
 
 const schema = z.object({
   name: z.string().min(2, 'Name required'),
@@ -41,6 +44,16 @@ export default function UsersPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [actionUser, setActionUser] = useState(null);
+
+  // Staff photo state
+  const fileInputRef = useRef(null);
+  const [staffPhoto, setStaffPhoto] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [existingPhoto, setExistingPhoto] = useState(null);
+  const [photoCleared, setPhotoCleared] = useState(false);
+  const { user: currentUser } = useAuth();
 
   // Assignment states
   const [classList, setClassList] = useState([]);
@@ -77,6 +90,10 @@ export default function UsersPage() {
     setEditing(null);
     setSelectedClasses([]);
     setSelectedSkillAreas([]);
+    setStaffPhoto(null);
+    setPhotoPreview(null);
+    setExistingPhoto(null);
+    setPhotoCleared(false);
     reset({ name: '', email: '', password: '', role: 'class_teacher', phone: '' });
     setModalOpen(true);
   };
@@ -85,8 +102,32 @@ export default function UsersPage() {
     setEditing(u);
     setSelectedClasses(u.assignedClasses || []);
     setSelectedSkillAreas(u.assignedSkillAreas || []);
+    setStaffPhoto(null);
+    setPhotoPreview(null);
+    setExistingPhoto(u.photo || u.profilePhoto || null);
+    setPhotoCleared(false);
     reset({ name: u.name, email: u.email, password: '', role: u.role, phone: u.phone || '' });
     setModalOpen(true);
+  };
+
+  const handlePhotoSelect = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const error = validatePhotoFile(file);
+    if (error) { toast.error(error); return; }
+    setStaffPhoto(file);
+    setPhotoCleared(false);
+    const reader = new FileReader();
+    reader.onload = () => setPhotoPreview(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  const removePhoto = () => {
+    setStaffPhoto(null);
+    setPhotoPreview(null);
+    setExistingPhoto(null);
+    setPhotoCleared(true);
   };
 
   const toggleClassAssignment = (classId) => {
@@ -110,9 +151,32 @@ export default function UsersPage() {
         assignedSkillAreas: values.role === 'skill_teacher' ? selectedSkillAreas : [],
       };
 
+      // Resolve staff photo URL (Firebase Storage, with data-URL fallback)
+      let photoUrl;
+      if (staffPhoto) {
+        const { url } = await uploadStaffPhoto(staffPhoto, editing?._id || values.email);
+        photoUrl = url;
+      } else if (photoCleared) {
+        photoUrl = '';
+      } else if (existingPhoto) {
+        photoUrl = existingPhoto;
+      }
+      if (photoUrl !== undefined) {
+        payload.photo = photoUrl;
+        payload.profilePhoto = photoUrl;
+      }
+
       if (editing) {
         const { password, ...rest } = payload;
         await usersApi.update(editing._id, rest);
+        // If the current user updated their own photo, refresh the navbar live
+        const isSelf = currentUser && (
+          currentUser._id === editing._id ||
+          (currentUser.email && currentUser.email.toLowerCase() === (editing.email || '').toLowerCase())
+        );
+        if (isSelf && photoUrl !== undefined) {
+          window.dispatchEvent(new CustomEvent('staff-photo-updated', { detail: { photo: photoUrl } }));
+        }
         toast.success('User updated successfully');
       } else {
         await usersApi.create(payload);
@@ -121,8 +185,40 @@ export default function UsersPage() {
       setModalOpen(false);
       load();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to save');
+      toast.error(err.response?.data?.message || err.message || 'Failed to save');
     } finally { setSaving(false); }
+  };
+
+  const toggleActive = async (user) => {
+    setActionUser(user._id);
+    try {
+      await usersApi.update(user._id, { isActive: !user.isActive });
+      toast.success(user.isActive ? 'User deactivated successfully' : 'User activated successfully');
+      load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update account status');
+    } finally {
+      setActionUser(null);
+    }
+  };
+
+  const confirmDelete = (user) => {
+    setDeleteTarget(user);
+  };
+
+  const deleteUser = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    try {
+      await usersApi.remove(deleteTarget._id);
+      toast.success('User permanently deleted');
+      setDeleteTarget(null);
+      load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete user');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const getAssignmentsDisplay = (u) => {
@@ -217,9 +313,31 @@ export default function UsersPage() {
                     <td className="px-4 py-3">{getAssignmentsDisplay(u)}</td>
                     <td className="px-4 py-3"><Badge variant={u.isActive ? 'green' : 'red'}>{u.isActive ? 'Active' : 'Inactive'}</Badge></td>
                     <td className="px-4 py-3">
-                      <button onClick={() => openEdit(u)} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500" title="Edit User">
-                        <Edit size={15} />
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button onClick={() => openEdit(u)} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500" title="Edit User">
+                          <Edit size={15} />
+                        </button>
+                        <button
+                          onClick={() => toggleActive(u)}
+                          disabled={actionUser === u._id}
+                          className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-medium ${
+                            u.isActive
+                              ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
+                              : 'border-green-200 bg-green-50 text-green-700 hover:bg-green-100'
+                          }`}
+                          title={u.isActive ? 'Deactivate account' : 'Activate account'}
+                        >
+                          <Power size={13} />
+                          {u.isActive ? 'Deactivate' : 'Activate'}
+                        </button>
+                        <button
+                          onClick={() => confirmDelete(u)}
+                          className="p-1.5 hover:bg-red-50 rounded-lg text-red-600"
+                          title="Delete Account Permanently"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -233,6 +351,56 @@ export default function UsersPage() {
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Staff Account' : 'Add Staff Account'}>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <Input label="Full Name" required {...register('name')} error={errors.name?.message} />
+
+          {/* Staff Profile Photo */}
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">Staff Profile Photo</label>
+            <div className="flex items-center gap-4">
+              <span
+                className="inline-flex shrink-0 rounded-full p-[2px]"
+                style={{ background: 'linear-gradient(135deg, #f0d870 0%, #c8a84b 55%, #1e3a5f 100%)' }}
+              >
+                {photoPreview || existingPhoto ? (
+                  <img
+                    src={photoPreview || existingPhoto}
+                    alt="Staff photo preview"
+                    className="h-20 w-20 rounded-full object-cover border-2 border-white"
+                  />
+                ) : (
+                  <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-white bg-[#1E3A5F] text-white">
+                    <User size={28} />
+                  </span>
+                )}
+              </span>
+              <div className="space-y-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handlePhotoSelect}
+                  className="hidden"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()}>
+                    <ImagePlus size={15} />
+                    {photoPreview || existingPhoto ? 'Change Photo' : 'Upload Photo'}
+                  </Button>
+                  {(photoPreview || existingPhoto) && (
+                    <button
+                      type="button"
+                      onClick={removePhoto}
+                      className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg"
+                    >
+                      <X size={14} />
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <p className="text-xs text-slate-400">JPG, JPEG, PNG or WEBP, up to 2MB</p>
+              </div>
+            </div>
+          </div>
+
           <Input label="Email Address" type="email" required {...register('email')} error={errors.email?.message} />
           {!editing && <Input label="Password" type="password" required {...register('password')} error={errors.password?.message} />}
           <Select label="Role" required options={ROLE_OPTIONS} {...register('role')} error={errors.role?.message} />
@@ -294,6 +462,15 @@ export default function UsersPage() {
           </div>
         </form>
       </Modal>
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={deleteUser}
+        title="Delete Staff Account"
+        message={deleteTarget ? `Permanently delete "${deleteTarget.name}" (${deleteTarget.email})? This action cannot be undone.` : ''}
+        loading={saving}
+        variant="danger"
+      />
     </div>
   );
 }

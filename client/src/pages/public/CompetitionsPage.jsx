@@ -25,7 +25,7 @@ export default function CompetitionsPage() {
   return (
     <PublicLayout>
       <div className="max-w-6xl mx-auto px-4 py-12">
-        <h1 className="text-3xl font-bold text-[#1e3a5f] mb-2">Competitions</h1>
+        <h1 className="text-3xl font-bold text-primary mb-2">Competitions</h1>
         <p className="text-slate-500 mb-6">Skill competitions open to KSV students.</p>
         <div className="flex gap-2 mb-8 flex-wrap">
           {['', 'upcoming', 'open', 'closed', 'results_out'].map((s) => (

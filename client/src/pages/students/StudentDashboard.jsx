@@ -81,7 +81,7 @@ export default function StudentDashboard() {
                 <RadarChart data={radarData}>
                   <PolarGrid />
                   <PolarAngleAxis dataKey="area" tick={{ fontSize: 11 }} />
-                  <Radar dataKey="level" stroke="#2563eb" fill="#2563eb" fillOpacity={0.2} />
+                  <Radar dataKey="level" stroke="var(--color-primary-light)" fill="var(--color-primary-light)" fillOpacity={0.2} />
                   <Tooltip />
                 </RadarChart>
               </ResponsiveContainer>

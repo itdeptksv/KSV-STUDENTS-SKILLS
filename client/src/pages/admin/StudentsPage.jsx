@@ -9,16 +9,19 @@ import Badge from '../../components/common/Badge';
 import Pagination from '../../components/common/Pagination';
 import EmptyState from '../../components/common/EmptyState';
 import { PageLoader } from '../../components/common/Spinner';
-import { Plus, Search, Edit, Download, Upload, Award, Image } from 'lucide-react';
+import { Plus, Search, Edit, Download, Upload, Award, Image, Power, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { downloadBlob } from '../../utils/helpers';
 import StudentPortfolio from '../../components/students/StudentPortfolio';
 import StudentAvatar from '../../components/students/StudentAvatar';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { createStudentsCsv } from '../../utils/studentExport';
 
 export default function StudentsPage() {
   const [data, setData] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('');
@@ -35,6 +38,8 @@ export default function StudentsPage() {
   const [importYearId, setImportYearId] = useState('');
   const [importLoading, setImportLoading] = useState(false);
   const [portfolioStudent, setPortfolioStudent] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [actionStudent, setActionStudent] = useState(null);
 
   // Student photo state
   const [studentPhoto, setStudentPhoto] = useState(null);
@@ -118,11 +123,80 @@ export default function StudentsPage() {
     finally { setSaving(false); }
   };
 
+  const toggleActive = async (student) => {
+    setActionStudent(student._id);
+    try {
+      await studentsApi.update(student._id, { isActive: !student.isActive });
+      toast.success(student.isActive ? 'Student deactivated' : 'Student activated');
+      load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update student status');
+    } finally {
+      setActionStudent(null);
+    }
+  };
+
+  const deleteStudent = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    try {
+      await studentsApi.remove(deleteTarget._id);
+      toast.success('Student permanently deleted');
+      setDeleteTarget(null);
+      load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete student');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleDownloadTemplate = async () => {
     try {
       const res = await studentsApi.downloadTemplate();
       downloadBlob(res.data, 'student_import_template.xlsx');
-    } catch { toast.error('Failed to download template'); }
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.message || 'Failed to download template');
+    }
+  };
+
+  const handleDownloadStudents = async () => {
+    setDownloading(true);
+    try {
+      const allStudents = [];
+      let pageToLoad = 1;
+      let total = Infinity;
+
+      while (allStudents.length < total) {
+        const res = await studentsApi.list({
+          page: pageToLoad,
+          limit: 100,
+          class: classFilter || undefined,
+        });
+        const pageStudents = res.data.data || [];
+        allStudents.push(...pageStudents);
+        total = Number.isFinite(res.data.pagination?.total) ? res.data.pagination.total : total;
+        if (pageStudents.length === 0 || (!Number.isFinite(total) && pageStudents.length < 100)) break;
+        pageToLoad += 1;
+      }
+
+      if (allStudents.length === 0) {
+        toast.error('No students to download');
+        return;
+      }
+
+      const className = classes.find((item) => item._id === classFilter)?.name;
+      const filename = className
+        ? `students_${className.replace(/[^\w-]+/g, '_')}.csv`
+        : 'students.csv';
+      const csv = new Blob([createStudentsCsv(allStudents)], { type: 'text/csv;charset=utf-8' });
+      downloadBlob(csv, filename);
+      toast.success(`Downloaded ${allStudents.length} students`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.message || 'Failed to download students');
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const handleImportPreview = async () => {
@@ -162,6 +236,9 @@ export default function StudentsPage() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-slate-800">Students</h1>
         <div className="flex gap-2">
+          <Button variant="secondary" onClick={handleDownloadStudents} loading={downloading} size="sm" title="Download all students or the selected class">
+            <Download size={14} />Download
+          </Button>
           <Button variant="secondary" onClick={handleDownloadTemplate} size="sm"><Download size={14} />Template</Button>
           <Button variant="secondary" onClick={() => setImportModal(true)} size="sm"><Upload size={14} />Import</Button>
           <Button onClick={openCreate}><Plus size={16} />Add Student</Button>
@@ -207,6 +284,26 @@ export default function StudentsPage() {
                       <div className="flex items-center gap-1">
                         <button onClick={() => openEdit(s)} title="Edit Student" className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500"><Edit size={15} /></button>
                         <button onClick={() => setPortfolioStudent(s)} title="Skills & Performance Portfolio" className="p-1.5 hover:bg-blue-50 text-blue-600 rounded-lg transition-colors"><Award size={15} /></button>
+                        <button
+                          onClick={() => toggleActive(s)}
+                          disabled={actionStudent === s._id}
+                          className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-medium ${
+                            s.isActive
+                              ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
+                              : 'border-green-200 bg-green-50 text-green-700 hover:bg-green-100'
+                          }`}
+                          title={s.isActive ? 'Deactivate Student' : 'Activate Student'}
+                        >
+                          <Power size={13} />
+                          {s.isActive ? 'Deactivate' : 'Activate'}
+                        </button>
+                        <button
+                          onClick={() => setDeleteTarget(s)}
+                          className="p-1.5 hover:bg-red-50 rounded-lg text-red-600"
+                          title="Delete Student Permanently"
+                        >
+                          <Trash2 size={15} />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -336,6 +433,15 @@ export default function StudentsPage() {
           </div>
         )}
       </Modal>
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={deleteStudent}
+        title="Delete Student"
+        message={deleteTarget ? `Permanently delete "${deleteTarget.name}" (${deleteTarget.admissionNumber})? This action cannot be undone.` : ''}
+        loading={saving}
+        variant="danger"
+      />
     </div>
   );
 }

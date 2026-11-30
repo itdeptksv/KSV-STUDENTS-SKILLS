@@ -1,4 +1,4 @@
-# KSV Skill Sets — Project Status
+# Kanchi Skill Education — Project Status
 
 ## Completed
 

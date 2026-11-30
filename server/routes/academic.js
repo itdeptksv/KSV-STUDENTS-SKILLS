@@ -3,9 +3,11 @@ const router = express.Router();
 const ctrl = require('../controllers/academicController');
 const { authenticate, authorize } = require('../middleware/auth');
 
+// Public Kanchi Reads browsing needs year labels to offer the year selector.
+router.get('/years', ctrl.listYears);
+
 router.use(authenticate);
 // Academic Years
-router.get('/years', ctrl.listYears);
 router.post('/years', authorize('admin'), ctrl.createYear);
 router.put('/years/:id', authorize('admin'), ctrl.updateYear);
 router.post('/years/:id/set-current', authorize('admin'), ctrl.setCurrentYear);
