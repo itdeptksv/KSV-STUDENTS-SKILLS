@@ -5,13 +5,14 @@ const app = require('./app');
 
 validateEnv();
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 8080;
+const HOST = process.env.HOST || '0.0.0.0';
 
 try {
   initFirebase();
   console.log(`Firestore connected — project: ${process.env.GOOGLE_CLOUD_PROJECT}, database: ${process.env.FIRESTORE_DATABASE_ID}`);
-  app.listen(PORT, () => {
-    console.log(`Kanchi Skill Education server running on port ${PORT} [${process.env.NODE_ENV || 'development'}]`);
+  app.listen(PORT, HOST, () => {
+    console.log(`Kanchi Skill Education server running on ${HOST}:${PORT} [${process.env.NODE_ENV || 'development'}]`);
   });
 } catch (err) {
   console.error('Failed to start server:', err.message);
