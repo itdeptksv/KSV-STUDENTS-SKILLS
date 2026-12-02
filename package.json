@@ -4,6 +4,8 @@
   "description": "Kanchi Skill Education — Student Skills Development Portal",
   "private": true,
   "scripts": {
+    "build": "npm --prefix client ci --include=dev && npm --prefix client run build",
+    "start": "npm --prefix server ci --omit=dev && npm run build && mkdir -p server/public && cp -r client/dist/. server/public/ && node server/server.js",
     "dev": "concurrently --names \"server,client\" --prefix-colors \"cyan,magenta\" \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "dev:server": "npm run dev --prefix server",
     "dev:client": "npm run dev --prefix client",
