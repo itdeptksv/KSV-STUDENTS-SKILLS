@@ -2,6 +2,8 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
+const path = require('path');
+const fs = require('fs');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -63,6 +65,19 @@ const routes = [
 for (const [path, routeFile] of routes) {
   app.use(`/api${path}`, require(routeFile));
   app.use(`/api/v1${path}`, require(routeFile));
+}
+
+// Serve the built React + Vite client (production / Cloud Run).
+// The Dockerfile copies the client build output to server/public.
+const clientDist = path.join(__dirname, 'public');
+const hasClientBuild = fs.existsSync(path.join(clientDist, 'index.html'));
+
+if (hasClientBuild) {
+  app.use(express.static(clientDist));
+  // SPA fallback — any non-API GET route returns index.html.
+  app.get(/^(?!\/api(?:\/|$)).*/, (req, res) =>
+    res.sendFile(path.join(clientDist, 'index.html'))
+  );
 }
 
 app.use((req, res) => res.status(404).json({ success: false, message: 'Route not found' }));

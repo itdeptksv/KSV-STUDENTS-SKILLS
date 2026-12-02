@@ -62,23 +62,16 @@ export default function HomePage() {
     <div>
       {/* Hero */}
       <section
-        className="relative text-white py-20 px-4 overflow-hidden"
-        style={{ background: 'linear-gradient(135deg, #1e3a5f 0%, #2a6496 40%, #0e7490 75%, #0d9488 100%)' }}
+        className="relative text-white py-16 sm:py-20 px-4 overflow-hidden flex items-center justify-center"
+        style={{
+          minHeight: 'max(640px, 56.25vw)',
+          backgroundImage: "linear-gradient(rgba(6,32,48,0.72), rgba(6,48,56,0.72)), url('/kanchi-25-years.jpg')",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+        }}
       >
-        {/* Decorative wave blobs */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <svg className="absolute -top-24 -left-24 w-[480px] opacity-20" viewBox="0 0 480 480" fill="none">
-            <ellipse cx="240" cy="240" rx="240" ry="200" fill="#74A9D8" />
-          </svg>
-          <svg className="absolute -bottom-16 -right-16 w-[400px] opacity-15" viewBox="0 0 400 400" fill="none">
-            <ellipse cx="200" cy="200" rx="200" ry="160" fill="#0d9488" />
-          </svg>
-          <svg className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] opacity-10" viewBox="0 0 700 300" fill="none">
-            <path d="M0 150 Q175 0 350 150 Q525 300 700 150" stroke="#74A9D8" strokeWidth="60" fill="none" />
-          </svg>
-        </div>
-
-        <div className="relative max-w-4xl mx-auto text-center">
+        <div className="relative w-full max-w-4xl mx-auto text-center">
           {/* Logo with tight white pill */}
           <div className="flex justify-center mb-6">
             <div className="rounded-xl bg-white shadow-md" style={{ padding: '6px 10px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -90,10 +83,16 @@ export default function HomePage() {
             <Star size={14} className="text-yellow-300" />
             <span>Student Skills Development Portal</span>
           </div>
-          <h1 className="text-4xl sm:text-5xl font-bold mb-4 leading-tight text-white">
+          <h1
+            className="text-4xl sm:text-5xl font-bold mb-4 leading-tight text-white"
+            style={{ textShadow: '0 2px 12px rgba(0, 0, 0, 0.55)' }}
+          >
             Discover & Develop<br />Every Student's Potential
           </h1>
-          <p className="text-lg text-white/90 mb-8 max-w-2xl mx-auto">
+          <p
+            className="text-lg text-white/90 mb-8 max-w-2xl mx-auto"
+            style={{ textShadow: '0 1px 8px rgba(0, 0, 0, 0.55)' }}
+          >
             Kanchi Skill Education tracks, nurtures, and celebrates the diverse skills of every student — from academics to arts, sports to leadership.
           </p>
           <div className="flex flex-wrap gap-3 justify-center">
@@ -104,14 +103,6 @@ export default function HomePage() {
               View Gallery
             </Link>
           </div>
-        </div>
-
-        {/* Bottom wave */}
-        <div aria-hidden="true" className="absolute bottom-0 left-0 w-full overflow-hidden leading-none">
-          <svg viewBox="0 0 1440 56" preserveAspectRatio="none" className="w-full h-10 sm:h-14" fill="none">
-            <path d="M0 56 C360 0 1080 0 1440 56 L1440 56 L0 56 Z" fill="white" fillOpacity="0.06" />
-            <path d="M0 56 C480 20 960 20 1440 56 L1440 56 L0 56 Z" fill="white" fillOpacity="0.04" />
-          </svg>
         </div>
       </section>
 
