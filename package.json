@@ -3,9 +3,11 @@
   "version": "1.0.0",
   "description": "Kanchi Skill Education — Student Skills Development Portal",
   "private": true,
+  "main": "server/server.js",
   "scripts": {
-    "build": "npm --prefix client ci --include=dev && npm --prefix client run build",
-    "start": "npm --prefix server ci --omit=dev && npm run build && mkdir -p server/public && cp -r client/dist/. server/public/ && node server/server.js",
+    "build": "npm --prefix server ci --omit=dev && npm --prefix client ci --include=dev && npm --prefix client run build && node -e \"const fs=require('fs'); fs.rmSync('server/public',{recursive:true,force:true}); fs.cpSync('client/dist','server/public',{recursive:true});\"",
+    "gcp-build": "npm run build",
+    "start": "node server/server.js",
     "dev": "concurrently --names \"server,client\" --prefix-colors \"cyan,magenta\" \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "dev:server": "npm run dev --prefix server",
     "dev:client": "npm run dev --prefix client",

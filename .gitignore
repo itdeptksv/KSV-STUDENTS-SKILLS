@@ -2,6 +2,7 @@ node_modules/
 .env
 uploads/
 dist/
+server/public/
 coverage/
 *.log
 .DS_Store
