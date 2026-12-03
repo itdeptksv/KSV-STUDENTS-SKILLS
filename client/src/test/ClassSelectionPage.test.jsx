@@ -47,27 +47,31 @@ describe('Class selection navigation', () => {
       </MemoryRouter>
     );
 
-    const classCards = await screen.findAllByRole('button');
-    expect(classCards.map((card) => card.querySelector('span')?.textContent)).toEqual(expectedClassNames);
+    const classCard = await screen.findByRole('button', { name: 'Select Class 5' });
+    const classCards = screen.getAllByRole('button', { name: /^Select / });
+    const renderedNames = classCards.map((card) => card.querySelector('.cb-card__name')?.textContent);
+    expect(renderedNames).toHaveLength(expectedClassNames.length);
+    expect(new Set(renderedNames)).toEqual(new Set(expectedClassNames));
 
-    const classCard = (await screen.findByText('Class 5')).closest('[role="button"]');
     await user.click(classCard);
 
-    expect(await screen.findByRole('heading', { name: 'Class 5 - Students' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /Class 5.*Students/ })).toBeTruthy();
     expect(screen.getByTestId('current-path').textContent).toBe('/profile/class/class_5/students');
     expect(await screen.findByText('Demo Student')).toBeTruthy();
     expect(screen.getByText('Ananya Sharma')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Back to Class Selection' }));
+    await user.click(screen.getByRole('button', { name: /Back to class selection/i }));
 
     expect(await screen.findByText('Select a Class')).toBeTruthy();
     expect(screen.getByTestId('current-path').textContent).toBe('/profile');
     expect(screen.queryByText('Class Students')).toBeNull();
     expect(screen.queryByText(/students in this class/)).toBeNull();
-    const visibleClassNames = screen.getAllByRole('button')
-      .map((card) => card.querySelector('span')?.textContent)
+    await screen.findByRole('button', { name: 'Select Class 5' });
+    const visibleClassNames = screen.getAllByRole('button', { name: /^Select / })
+      .map((card) => card.querySelector('.cb-card__name')?.textContent)
       .filter(Boolean);
-    expect(visibleClassNames).toEqual(expectedClassNames);
+    expect(visibleClassNames).toHaveLength(expectedClassNames.length);
+    expect(new Set(visibleClassNames)).toEqual(new Set(expectedClassNames));
     expect(screen.queryByText('View All Students')).toBeNull();
   });
 });

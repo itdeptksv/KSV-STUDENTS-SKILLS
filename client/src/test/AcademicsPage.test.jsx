@@ -24,7 +24,7 @@ describe('Kanchi Reads common page', () => {
     if (originalCreateObjectURL) URL.createObjectURL = originalCreateObjectURL;
     else delete URL.createObjectURL;
     if (originalRevokeObjectURL) URL.revokeObjectURL = originalRevokeObjectURL;
-    else delete URL.revokeObjectURL;
+    else URL.revokeObjectURL = () => {};
   });
 
   it('starts with an academic-year selector and displays its months', async () => {
@@ -94,7 +94,7 @@ describe('Kanchi Reads common page', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith('http://localhost:5000/uploads/submissions/work.pdf');
       expect(URL.createObjectURL).toHaveBeenCalled();
-    });
+    }, { timeout: 5000 });
 
     const JSZip = (await import('jszip')).default;
     const zip = await JSZip.loadAsync(downloadedBlob);

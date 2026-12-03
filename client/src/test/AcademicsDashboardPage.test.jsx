@@ -36,7 +36,7 @@ describe('Kanchi Reads monthly upload', () => {
     expect(screen.queryByText('Assign each file to a student')).toBeNull();
     expect(screen.queryByLabelText(/Class for/)).toBeNull();
     expect(screen.queryByLabelText(/Student for/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Upload monthly batch/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Upload batch/ }));
 
     await waitFor(() => expect(createBatch).toHaveBeenCalledTimes(1));
     const formData = createBatch.mock.calls[0][0];
@@ -59,10 +59,10 @@ describe('Kanchi Reads monthly upload', () => {
     const createBatch = vi.spyOn(submissionsApi, 'createBatch').mockResolvedValue({ data: { data: [] } });
 
     render(<AcademicsDashboardPage />);
-    fireEvent.click(await screen.findByRole('button', { name: /Add Academic Year/ }));
-    fireEvent.change(document.getElementById('new-academic-year-label'), { target: { value: '2027-28' } });
-    fireEvent.change(document.getElementById('new-academic-year-start'), { target: { value: '2027-06-01' } });
-    fireEvent.change(document.getElementById('new-academic-year-end'), { target: { value: '2028-03-31' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Add Year/ }));
+    fireEvent.change(document.getElementById('new-year-label'), { target: { value: '2027-28' } });
+    fireEvent.change(document.getElementById('new-year-start'), { target: { value: '2027-06-01' } });
+    fireEvent.change(document.getElementById('new-year-end'), { target: { value: '2028-03-31' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(createYear).toHaveBeenCalledWith({
@@ -70,14 +70,14 @@ describe('Kanchi Reads monthly upload', () => {
       startDate: '2027-06-01',
       endDate: '2028-03-31',
     }));
-    await waitFor(() => expect(document.getElementById('submission-academic-year').value).toBe('year-2027'));
+    await waitFor(() => expect(document.getElementById('upload-year').value).toBe('year-2027'));
 
     const file = new File(['admin monthly work'], 'school-wide.pdf', { type: 'application/pdf' });
     fireEvent.change(screen.getByLabelText('Student work files'), { target: { files: [file] } });
     expect(screen.queryByText('Assign each file to a student')).toBeNull();
     expect(screen.queryByLabelText(/Class for/)).toBeNull();
     expect(screen.queryByLabelText(/Student for/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Upload monthly batch/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Upload batch/ }));
 
     await waitFor(() => expect(createBatch).toHaveBeenCalledTimes(1));
     const formData = createBatch.mock.calls[0][0];
@@ -104,10 +104,12 @@ describe('Kanchi Reads monthly upload', () => {
     const createBatch = vi.spyOn(submissionsApi, 'createBatch').mockResolvedValue({ data: { data: [] } });
 
     render(<AcademicsDashboardPage />);
+    const currentMonthLabel = new Date().toLocaleString('en-US', { month: 'long' });
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(currentMonthLabel) }));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit/Update' }));
     const file = new File(['new work'], 'new-work.pdf', { type: 'application/pdf' });
     fireEvent.change(screen.getByLabelText('Student work files'), { target: { files: [file] } });
-    fireEvent.click(screen.getByRole('button', { name: /Update monthly batch/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Update batch/ }));
 
     await waitFor(() => expect(createBatch).toHaveBeenCalledTimes(1));
     const formData = createBatch.mock.calls[0][0];
@@ -145,9 +147,11 @@ describe('Kanchi Reads monthly upload', () => {
     const removeBatch = vi.spyOn(submissionsApi, 'removeBatch').mockResolvedValue({ data: { success: true } });
 
     render(<AcademicsDashboardPage />);
+    const currentMonthLabel = new Date().toLocaleString('en-US', { month: 'long' });
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(currentMonthLabel) }));
     const deleteButtons = await screen.findAllByRole('button', { name: 'Delete' });
     fireEvent.click(deleteButtons[0]);
-    expect(await screen.findByText(/Other uploads for this month will remain/)).toBeTruthy();
+    expect(await screen.findByText(/Other uploads remain/)).toBeTruthy();
     expect(removeBatch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 

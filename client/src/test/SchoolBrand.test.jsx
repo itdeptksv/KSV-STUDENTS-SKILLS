@@ -28,37 +28,41 @@ describe('SchoolBrand', () => {
     expect(video.getAttribute('aria-label')).toBe('Kanchi Skill Education animated logo');
   });
 
-  it('preserves aspect ratio with aspect-video wrapper', () => {
+  it('crops transparent video margins with overflow-hidden container', () => {
     const { container } = render(<SchoolBrand />);
 
-    const wrapper = container.querySelector('.aspect-video');
-    expect(wrapper).not.toBeNull();
-    expect(wrapper.className).toContain('w-24');
+    const cropBox = container.firstChild.firstChild;
+    expect(cropBox).not.toBeNull();
+    expect(cropBox.style.overflow).toBe('hidden');
+    expect(cropBox.style.width).toBe('156px');
+    expect(cropBox.style.height).toBe('44px');
   });
 
-  it('applies correct size class for each size variant', () => {
+  it('applies correct crop dimensions for each size variant', () => {
     const cases = [
-      ['header', 'w-24'],
-      ['sidebar', 'w-36'],
-      ['login', 'w-56'],
-      ['footer', 'w-36'],
-      ['hero', 'w-48'],
+      ['header', '156px', '44px'],
+      ['sidebar', '200px', '56px'],
+      ['login', '250px', '70px'],
+      ['footer', '200px', '56px'],
+      ['hero', '280px', '78px'],
     ];
-    for (const [size, expectedClass] of cases) {
+    for (const [size, width, height] of cases) {
       const { container } = render(<SchoolBrand size={size} />);
-      const wrapper = container.querySelector('.aspect-video');
-      expect(wrapper.className).toContain(expectedClass);
+      const cropBox = container.firstChild.firstChild;
+      expect(cropBox.style.width).toBe(width);
+      expect(cropBox.style.height).toBe(height);
     }
   });
 
   it('centers the logo when align=center', () => {
     const { container } = render(<SchoolBrand align="center" />);
-    expect(container.firstChild.className).toContain('justify-center');
+    expect(container.firstChild.style.justifyContent).toBe('center');
   });
 
-  it('uses object-contain so the full logo is visible without cropping', () => {
+  it('centers the video inside the crop box without distorting aspect ratio', () => {
     const { container } = render(<SchoolBrand />);
     const video = container.querySelector('video');
-    expect(video.className).toContain('object-contain');
+    expect(video.style.position).toBe('absolute');
+    expect(video.style.transform).toBe('translate(-50%, -50%)');
   });
 });

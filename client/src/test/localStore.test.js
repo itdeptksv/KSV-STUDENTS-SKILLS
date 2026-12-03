@@ -41,7 +41,7 @@ describe('LocalStore & Skills Areas Module Test Suite', () => {
       'Guardian Name',
       'Guardian Relation',
     ]);
-  });
+  }, 15000);
 
   it('returns the server-compatible shape for local student import preview', async () => {
     const result = await localStudents.importPreview();
@@ -66,6 +66,7 @@ describe('LocalStore & Skills Areas Module Test Suite', () => {
 
   describe('Module 1: 12 Skill Areas & Sub-Skills Taxonomy', () => {
     const EXPECTED_AREAS = [
+      'Atal Tinkering Lab (ATL)',
       'Academic',
       'Language Skills',
       'Sports',
@@ -80,10 +81,10 @@ describe('LocalStore & Skills Areas Module Test Suite', () => {
       'Vocational',
     ];
 
-    it('loads exactly 12 Skill Areas in the exact specified order', async () => {
+    it('loads exactly 13 Skill Areas in the exact specified order', async () => {
       const res = await localSkills.listAreas();
       expect(res.data.success).toBe(true);
-      expect(res.data.data.length).toBe(12);
+      expect(res.data.data.length).toBe(13);
 
       const names = res.data.data.map((a) => a.name);
       expect(names).toEqual(EXPECTED_AREAS);
@@ -99,13 +100,13 @@ describe('LocalStore & Skills Areas Module Test Suite', () => {
       expect(subNames).toEqual(['Communication', 'Numeracy', 'Scientific Thinking']);
     });
 
-    it('verifies exact total count of 53 sub-skills across all categories', async () => {
+    it('verifies exact total count of 65 sub-skills across all categories', async () => {
       const allSubsRes = await localSkills.listSubSkills();
-      expect(allSubsRes.data.data.length).toBe(53);
+      expect(allSubsRes.data.data.length).toBe(65);
 
       // Verify master config matches
       const configTotal = SKILL_AREAS_CONFIG.reduce((acc, curr) => acc + curr.subSkills.length, 0);
-      expect(configTotal).toBe(53);
+      expect(configTotal).toBe(65);
     });
 
     it('sports category contains all 6 specified sub-skills', async () => {

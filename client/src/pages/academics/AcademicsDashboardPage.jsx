@@ -101,7 +101,7 @@ function BookCard({ month, fileCount, entryCount, isOpen, onClick, spineColor })
 function MonthDetail({
   month, yearLabel, submissions, listLoading,
   batchGroups, isAdmin, saving, deletingBatch,
-  onDeleteBatch,
+  onEditBatch, onDeleteBatch,
   onReplaceFile, onDeleteFile, replacingFileId,
   onClose, renderFile,
 }) {
@@ -134,6 +134,11 @@ function MonthDetail({
                   {batch.fileCount} file{batch.fileCount !== 1 ? 's' : ''} · {formatDate(batch.createdAt)}
                 </p>
                 <div className="flex gap-2">
+                  <Button type="button" variant="secondary" size="sm"
+                    disabled={saving || deletingBatch}
+                    onClick={() => onEditBatch(batch)}>
+                    Edit/Update
+                  </Button>
                   <Button type="button" variant="danger" size="sm"
                     disabled={saving || deletingBatch}
                     onClick={() => onDeleteBatch(batch)}>
@@ -624,6 +629,11 @@ export default function AcademicsDashboardPage() {
             batchGroups={batchGroups}
             isAdmin={isAdmin}
             saving={saving}
+            onEditBatch={(batch) => {
+              setEditingBatchId(batch.id);
+              setFiles([]);
+              uploadRef.current?.scrollIntoView?.({ behavior: 'smooth' });
+            }}
             onDeleteBatch={(batch) => setBatchToDelete({ ...batch, yearLabel: currentYearLabel, monthLabel: openMonthObj?.label })}
             onReplaceFile={startReplaceFile}
             onDeleteFile={(submissionId, file) => setFileToDelete({
