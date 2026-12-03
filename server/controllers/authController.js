@@ -1,5 +1,8 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const { v4: uuidv4 } = require('uuid');
+const { getDb } = require('../config/firebaseAdmin');
 const { findOne, findById, create, update } = require('../services/firestoreService');
 const DEMO_USERS = require('../config/demoUsers');
 const { ok } = require('../utils/response');
@@ -113,21 +116,74 @@ exports.me = (req, res) => ok(res, req.user);
 
 exports.setupAdmin = async (req, res, next) => {
   try {
-    const { setupToken, name, email, password } = req.body;
-    if (!process.env.ADMIN_SETUP_TOKEN || !setupToken || setupToken !== process.env.ADMIN_SETUP_TOKEN)
+    if (process.env.ADMIN_SETUP_DISABLED === 'true') {
+      return res.status(403).json({ success: false, message: 'Admin setup is disabled' });
+    }
+
+    const expectedToken = process.env.ADMIN_SETUP_TOKEN || '';
+    const providedToken = typeof req.body?.setupToken === 'string' ? req.body.setupToken : '';
+    const tokenValid = expectedToken.length > 0
+      && providedToken.length === expectedToken.length
+      && crypto.timingSafeEqual(Buffer.from(providedToken), Buffer.from(expectedToken));
+    if (!tokenValid) {
       return res.status(403).json({ success: false, message: 'Invalid setup token' });
-    if (!name || !email || !password || password.length < 8)
-      return res.status(400).json({ success: false, message: 'Name, email, and password (min 8 chars) required' });
+    }
 
-    const existing = await findOne('users', { role: 'admin' });
-    if (existing)
-      return res.status(409).json({ success: false, message: 'Admin already exists' });
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-    const hashed = await bcrypt.hash(password, 12);
-    const admin = await create('users', {
-      name: String(name).trim(), email: String(email).trim().toLowerCase(), password: hashed, role: 'admin',
-      isActive: true, assignedClasses: [], assignedSkillAreas: [],
-    });
-    ok(res, { id: admin._id, email: admin.email }, 'Admin created', 201);
+    if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, message: 'Valid name and email are required' });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+    const db = getDb();
+    const docId = uuidv4();
+    const adminDoc = {
+      _id: docId,
+      name,
+      email,
+      password: hashedPassword,
+      role: 'admin',
+      isActive: true,
+      assignedClasses: [],
+      assignedSkillAreas: [],
+      assignedSubSkills: [],
+      refreshTokens: [],
+      createdAt: new Date().toISOString(),
+    };
+
+    try {
+      await db.runTransaction(async (tx) => {
+        const usersCol = db.collection('users');
+        const [adminSnap, emailSnap] = await Promise.all([
+          tx.get(usersCol.where('role', '==', 'admin').limit(1)),
+          tx.get(usersCol.where('email', '==', email).limit(1)),
+        ]);
+        if (!adminSnap.empty) {
+          const err = new Error('Admin already exists');
+          err.status = 409;
+          throw err;
+        }
+        if (!emailSnap.empty) {
+          const err = new Error('Email already exists');
+          err.status = 409;
+          throw err;
+        }
+        tx.set(usersCol.doc(docId), adminDoc);
+      });
+    } catch (txErr) {
+      if (txErr?.status === 409) {
+        return res.status(409).json({ success: false, message: txErr.message });
+      }
+      throw txErr;
+    }
+
+    await audit(adminDoc._id, 'SETUP_ADMIN', 'User', adminDoc._id, { email: adminDoc.email }, req.ip);
+    ok(res, { id: adminDoc._id, name: adminDoc.name, email: adminDoc.email, role: adminDoc.role }, 'Admin created', 201);
   } catch (err) { next(err); }
 };
