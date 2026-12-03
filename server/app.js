@@ -8,6 +8,9 @@ const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
+// Trust the Cloud Run / reverse-proxy X-Forwarded-* headers for rate limiting & IP detection
+app.set('trust proxy', 1);
+
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: {
@@ -23,12 +26,27 @@ app.use(helmet({
   },
 }));
 
-const allowedOrigins = (process.env.CLIENT_URL || process.env.ALLOWED_ORIGINS || 'http://localhost:5173')
-  .split(',').map((s) => s.trim());
+const normalizeOrigin = (url) => String(url || '').trim().replace(/\/+$/, '');
+const envOrigins = [process.env.CLIENT_URL, process.env.ALLOWED_ORIGINS]
+  .filter(Boolean)
+  .join(',')
+  .split(',')
+  .map(normalizeOrigin)
+  .filter(Boolean);
+const allowedOrigins = Array.from(new Set([
+  ...envOrigins,
+  'https://kanchiskillseducation.cloud.run',
+  'http://localhost:5173',
+]));
 
 app.use(cors({
   origin: (origin, cb) => {
-    if (!origin || allowedOrigins.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+    const normalized = normalizeOrigin(origin);
+    if (
+      !origin
+      || allowedOrigins.includes(normalized)
+      || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized)
+    ) {
       cb(null, true);
     } else {
       cb(new Error('Not allowed by CORS'));
@@ -67,6 +85,10 @@ for (const [path, routeFile] of routes) {
   app.use(`/api/v1${path}`, require(routeFile));
 }
 
+// Serve uploaded files (submissions, gallery, etc.)
+const uploadRoot = path.resolve(process.env.UPLOAD_DIR || 'uploads');
+app.use('/uploads', express.static(uploadRoot));
+
 // Serve the built React + Vite client (production / Cloud Run).
 // The Dockerfile copies the client build output to server/public.
 const clientDist = path.join(__dirname, 'public');
@@ -74,8 +96,8 @@ const hasClientBuild = fs.existsSync(path.join(clientDist, 'index.html'));
 
 if (hasClientBuild) {
   app.use(express.static(clientDist));
-  // SPA fallback — any non-API GET route returns index.html.
-  app.get(/^(?!\/api(?:\/|$)).*/, (req, res) =>
+  // SPA fallback — any non-API, non-upload GET route returns index.html.
+  app.get(/^(?!\/(api|uploads)(?:\/|$)).*/, (req, res) =>
     res.sendFile(path.join(clientDist, 'index.html'))
   );
 }

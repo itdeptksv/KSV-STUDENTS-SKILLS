@@ -1,6 +1,13 @@
 import axios from 'axios';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+const normalizeApiBaseUrl = (raw) => {
+  const trimmed = (raw || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return 'http://localhost:5000/api/v1';
+  if (/\/api(\/v1)?$/i.test(trimmed)) return trimmed;
+  return `${trimmed}/api/v1`;
+};
+
+const BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 const api = axios.create({ baseURL: BASE_URL, withCredentials: false });
 
