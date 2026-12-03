@@ -3,7 +3,17 @@ import { getDatabase } from 'firebase/database';
 
 const DEFAULT_DATABASE_URL = 'https://kanchi-skill-education-default-rtdb.asia-southeast1.firebasedatabase.app';
 
-const databaseURL = (import.meta.env.VITE_FIREBASE_DATABASE_URL || '').trim() || DEFAULT_DATABASE_URL;
+const isValidDatabaseUrl = (url) =>
+  typeof url === 'string' && /^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test(url.trim());
+
+const rawDatabaseUrl = (import.meta.env.VITE_FIREBASE_DATABASE_URL || '').trim();
+if (rawDatabaseUrl && !isValidDatabaseUrl(rawDatabaseUrl)) {
+  console.warn(
+    `[Firebase] Invalid VITE_FIREBASE_DATABASE_URL ("${rawDatabaseUrl}"). Falling back to default Realtime Database URL.`
+  );
+}
+
+const databaseURL = isValidDatabaseUrl(rawDatabaseUrl) ? rawDatabaseUrl : DEFAULT_DATABASE_URL;
 
 const firebaseConfig = {
   apiKey:            import.meta.env.VITE_FIREBASE_API_KEY,
