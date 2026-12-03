@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "start": "vite preview --host 0.0.0.0",
     "test": "vitest run --config vitest.config.js",
     "test:watch": "vitest"
   },
