@@ -36,6 +36,7 @@ const envOrigins = [process.env.CLIENT_URL, process.env.ALLOWED_ORIGINS]
 const allowedOrigins = Array.from(new Set([
   ...envOrigins,
   'https://kanchiskillseducation.cloud.run',
+  'https://kanchiskilleducation-hqzjfbnpiq-as.a.run.app',
   'http://localhost:5173',
 ]));
 
@@ -49,13 +50,17 @@ app.use(cors({
     ) {
       cb(null, true);
     } else {
-      cb(new Error('Not allowed by CORS'));
+      cb(null, false);
     }
   },
   credentials: true,
 }));
 
-app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 500 }));
+app.use(rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 500,
+  validate: { forwardedHeader: false },
+}));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
