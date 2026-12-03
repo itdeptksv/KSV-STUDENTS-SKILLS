@@ -2,6 +2,7 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
+const { ipKeyGenerator } = rateLimit;
 const path = require('path');
 const fs = require('fs');
 const errorHandler = require('./middleware/errorHandler');
@@ -59,6 +60,9 @@ app.use(cors({
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 500,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req.ip || '127.0.0.1'),
   validate: { forwardedHeader: false },
 }));
 app.use(express.json({ limit: '10mb' }));

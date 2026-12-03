@@ -15,12 +15,15 @@ const signRefresh = (id) =>
 
 exports.login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password)
+    const rawEmail = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!rawEmail || !password)
       return res.status(400).json({ success: false, message: 'Email and password required' });
 
+    const normalizedEmail = rawEmail.toLowerCase();
+
     if (isLocalMode()) {
-      const demo = DEMO_USERS.find((u) => u.email.toLowerCase() === email.toLowerCase());
+      const demo = DEMO_USERS.find((u) => u.email.toLowerCase() === normalizedEmail);
       if (!demo || !demo.isActive || password !== demo.password) {
         return res.status(401).json({ success: false, message: 'Invalid credentials' });
       }
@@ -35,7 +38,7 @@ exports.login = async (req, res, next) => {
       }, 'Login successful');
     }
 
-    const user = await findOne('users', { email: email.toLowerCase() });
+    const user = await findOne('users', { email: normalizedEmail });
     if (!user || !user.isActive)
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
 
@@ -111,8 +114,10 @@ exports.me = (req, res) => ok(res, req.user);
 exports.setupAdmin = async (req, res, next) => {
   try {
     const { setupToken, name, email, password } = req.body;
-    if (!setupToken || setupToken !== process.env.ADMIN_SETUP_TOKEN)
+    if (!process.env.ADMIN_SETUP_TOKEN || !setupToken || setupToken !== process.env.ADMIN_SETUP_TOKEN)
       return res.status(403).json({ success: false, message: 'Invalid setup token' });
+    if (!name || !email || !password || password.length < 8)
+      return res.status(400).json({ success: false, message: 'Name, email, and password (min 8 chars) required' });
 
     const existing = await findOne('users', { role: 'admin' });
     if (existing)
@@ -120,7 +125,7 @@ exports.setupAdmin = async (req, res, next) => {
 
     const hashed = await bcrypt.hash(password, 12);
     const admin = await create('users', {
-      name, email: email.toLowerCase(), password: hashed, role: 'admin',
+      name: String(name).trim(), email: String(email).trim().toLowerCase(), password: hashed, role: 'admin',
       isActive: true, assignedClasses: [], assignedSkillAreas: [],
     });
     ok(res, { id: admin._id, email: admin.email }, 'Admin created', 201);
