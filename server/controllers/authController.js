@@ -120,8 +120,8 @@ exports.setupAdmin = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Admin setup is disabled' });
     }
 
-    const expectedToken = process.env.ADMIN_SETUP_TOKEN || '';
-    const providedToken = typeof req.body?.setupToken === 'string' ? req.body.setupToken : '';
+    const expectedToken = (process.env.ADMIN_SETUP_TOKEN || '').trim();
+    const providedToken = typeof req.body?.setupToken === 'string' ? req.body.setupToken.trim() : '';
     const tokenValid = expectedToken.length > 0
       && providedToken.length === expectedToken.length
       && crypto.timingSafeEqual(Buffer.from(providedToken), Buffer.from(expectedToken));
