@@ -16,6 +16,14 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: {
     directives: {
+      connectSrc: [
+        "'self'",
+        'https://*.firebasedatabase.app',
+        'wss://*.firebasedatabase.app',
+        'https://*.googleapis.com',
+        'https://*.run.app',
+        'https://*.cloud.run',
+      ],
       frameSrc: [
         "'self'",
         'blob:',

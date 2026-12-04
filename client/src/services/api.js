@@ -2,7 +2,9 @@ import axios from 'axios';
 
 const normalizeApiBaseUrl = (raw) => {
   const trimmed = (raw || '').trim().replace(/\/+$/, '');
-  if (!trimmed) return 'http://localhost:5000/api/v1';
+  if (!trimmed) {
+    return import.meta.env?.PROD ? '/api/v1' : 'http://localhost:5000/api/v1';
+  }
   if (/\/api(\/v1)?$/i.test(trimmed)) return trimmed;
   return `${trimmed}/api/v1`;
 };
