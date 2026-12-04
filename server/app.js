@@ -41,7 +41,7 @@ const allowedOrigins = Array.from(new Set([
   'http://localhost:5173',
 ]));
 
-app.use(cors({
+app.use(['/api', '/api/v1'], cors({
   origin: (origin, cb) => {
     const normalized = normalizeOrigin(origin);
     if (
