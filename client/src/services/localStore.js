@@ -1879,6 +1879,27 @@ export const localClasses = {
   updateSection: async (id, sectionId, data) => {
     return localClasses.get(id);
   },
+  remove: async (id) => {
+    initLocalStore();
+    const classes = getStored(STORAGE_KEYS.CLASSES, SEED_CLASSES);
+    const idx = classes.findIndex((c) => c._id === id);
+    if (idx === -1) {
+      const err = new Error('Class not found');
+      err.response = { status: 404, data: { success: false, message: 'Class not found' } };
+      throw err;
+    }
+    const cls = classes[idx];
+    const students = getStored(STORAGE_KEYS.STUDENTS, SEED_STUDENTS);
+    const enrolled = students.filter((s) => (s.class?._id || s.class) === id);
+    if (enrolled.length) {
+      const err = new Error(`Cannot delete class: ${enrolled.length} student(s) are enrolled.`);
+      err.response = { status: 400, data: { success: false, message: err.message } };
+      throw err;
+    }
+    classes.splice(idx, 1);
+    setStored(STORAGE_KEYS.CLASSES, classes);
+    return { data: { success: true, message: 'Class deleted successfully' } };
+  },
 };
 
 // â”€â”€ Students Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

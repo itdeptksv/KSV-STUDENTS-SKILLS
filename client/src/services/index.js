@@ -48,6 +48,7 @@ export const classes = {
   get: (id) => (isLocalMode() ? localClasses.get(id) : api.get(`/classes/${id}`)),
   create: (data) => (isLocalMode() ? localClasses.create(data) : api.post('/classes', data)),
   update: (id, data) => (isLocalMode() ? localClasses.update(id, data) : api.put(`/classes/${id}`, data)),
+  remove: (id) => (isLocalMode() ? localClasses.remove(id) : api.delete(`/classes/${id}`)),
   addSection: (id, data) => (isLocalMode() ? localClasses.addSection(id, data) : api.post(`/classes/${id}/sections`, data)),
   updateSection: (id, sectionId, data) => (isLocalMode() ? localClasses.updateSection(id, sectionId, data) : api.put(`/classes/${id}/sections/${sectionId}`, data)),
 };

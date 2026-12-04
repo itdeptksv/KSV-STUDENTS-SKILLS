@@ -7,6 +7,7 @@ import Select from '../../components/common/Select';
 import Modal from '../../components/common/Modal';
 import Badge from '../../components/common/Badge';
 import { PageLoader } from '../../components/common/Spinner';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { Plus, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -17,13 +18,21 @@ const GROUP_OPTIONS = [
   { value: 'Classes 9–12', label: 'Classes 9–12' },
 ];
 
+const STATUS_OPTIONS = [
+  { value: 'Active', label: 'Active' },
+  { value: 'Inactive', label: 'Inactive' },
+];
+
 export default function ClassesPage() {
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [classModal, setClassModal] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [sectionModal, setSectionModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const classForm = useForm();
   const sectionForm = useForm();
@@ -31,7 +40,7 @@ export default function ClassesPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await classesApi.list();
+      const res = await classesApi.list({ includeInactive: true });
       setClasses(res.data.data || []);
     } catch { toast.error('Failed to load classes'); }
     finally { setLoading(false); }
@@ -64,6 +73,53 @@ export default function ClassesPage() {
     finally { setSaving(false); }
   };
 
+  const openEdit = (cls) => {
+    setEditing(cls);
+    classForm.reset({
+      name: cls.name,
+      shortName: cls.shortName,
+      classGroup: cls.classGroup,
+      isActive: cls.isActive ? 'Active' : 'Inactive',
+    });
+    setClassModal(true);
+  };
+
+  const onUpdateClass = async (values) => {
+    if (!editing) return;
+    setSaving(true);
+    try {
+      await classesApi.update(editing._id, {
+        name: values.name,
+        shortName: values.shortName,
+        classGroup: values.classGroup,
+        isActive: values.isActive === 'Active',
+      });
+      toast.success('Class updated');
+      setClassModal(false);
+      setEditing(null);
+      classForm.reset();
+      load();
+    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+    finally { setSaving(false); }
+  };
+
+  const openDelete = (cls) => {
+    setDeleteTarget(cls);
+  };
+
+  const onDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleteLoading(true);
+    try {
+      await classesApi.remove(deleteTarget._id);
+      toast.success('Class deleted');
+      setDeleteTarget(null);
+      if (selected?._id === deleteTarget._id) setSelected(null);
+      load();
+    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+    finally { setDeleteLoading(false); }
+  };
+
   const selectedClass = classes.find((c) => c._id === selected?._id);
 
   if (loading) return <PageLoader />;
@@ -82,14 +138,19 @@ export default function ClassesPage() {
           </div>
           <div className="divide-y divide-slate-100">
             {classes.map((cls) => (
-              <button key={cls._id} onClick={() => setSelected(cls)}
-                className={`w-full flex items-center justify-between px-5 py-3 hover:bg-slate-50 text-left ${selected?._id === cls._id ? 'bg-blue-50' : ''}`}>
+              <div key={cls._id} onClick={() => setSelected(cls)}
+                className={`w-full flex items-center justify-between px-5 py-3 hover:bg-slate-50 text-left cursor-pointer ${selected?._id === cls._id ? 'bg-blue-50' : ''}`}>
                 <div>
                   <p className="font-medium text-slate-800">{cls.name}</p>
                   <p className="text-xs text-slate-400">{cls.classGroup} · {cls.sections?.length || 0} sections</p>
                 </div>
-                <ChevronRight size={16} className="text-slate-400" />
-              </button>
+                <div className="flex items-center gap-2">
+                  <Badge variant={cls.isActive ? 'green' : 'gray'}>{cls.isActive ? 'Active' : 'Inactive'}</Badge>
+                  <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); openEdit(cls); }}>Edit</Button>
+                  <Button size="sm" variant="danger" onClick={(e) => { e.stopPropagation(); openDelete(cls); }}>Delete</Button>
+                  <ChevronRight size={16} className="text-slate-400" />
+                </div>
+              </div>
             ))}
           </div>
         </div>
@@ -117,14 +178,17 @@ export default function ClassesPage() {
         )}
       </div>
 
-      <Modal open={classModal} onClose={() => setClassModal(false)} title="Add Class" size="sm">
-        <form onSubmit={classForm.handleSubmit(onCreateClass)} className="space-y-4">
+      <Modal open={classModal} onClose={() => { setClassModal(false); setEditing(null); classForm.reset(); }} title={editing ? 'Edit Class' : 'Add Class'} size="sm">
+        <form onSubmit={classForm.handleSubmit(editing ? onUpdateClass : onCreateClass)} className="space-y-4">
           <Input label="Class Name (e.g. Class 6)" required {...classForm.register('name', { required: true })} />
           <Input label="Short Name (e.g. C6)" required {...classForm.register('shortName', { required: true })} />
           <Select label="Class Group" required options={GROUP_OPTIONS} placeholder="Select group" {...classForm.register('classGroup', { required: true })} />
+          {editing && (
+            <Select label="Status" required options={STATUS_OPTIONS} {...classForm.register('isActive', { required: true })} />
+          )}
           <div className="flex justify-end gap-3">
-            <Button variant="secondary" type="button" onClick={() => setClassModal(false)}>Cancel</Button>
-            <Button type="submit" loading={saving}>Create</Button>
+            <Button variant="secondary" type="button" onClick={() => { setClassModal(false); setEditing(null); classForm.reset(); }}>Cancel</Button>
+            <Button type="submit" loading={saving}>{editing ? 'Update' : 'Create'}</Button>
           </div>
         </form>
       </Modal>
@@ -138,6 +202,15 @@ export default function ClassesPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={onDelete}
+        title="Delete Class"
+        message={`Are you sure you want to delete "${deleteTarget?.name}"? This action cannot be undone.`}
+        loading={deleteLoading}
+      />
     </div>
   );
 }

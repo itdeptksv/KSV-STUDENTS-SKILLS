@@ -1,9 +1,11 @@
-const { findAll, findById, create, update } = require('../services/firestoreService');
+const { findAll, findById, create, update, remove } = require('../services/firestoreService');
 const { ok, created } = require('../utils/response');
 
 exports.list = async (req, res, next) => {
   try {
-    let classes = await findAll('classes', { isActive: true });
+    const filters = {};
+    if (req.query.includeInactive !== 'true') filters.isActive = true;
+    let classes = await findAll('classes', filters);
     classes.sort((a, b) => (a.order || 0) - (b.order || 0));
     ok(res, classes);
   } catch (err) { next(err); }
@@ -51,5 +53,24 @@ exports.updateSection = async (req, res, next) => {
     );
     const updated = await update('classes', req.params.id, { sections });
     ok(res, updated);
+  } catch (err) { next(err); }
+};
+
+exports.remove = async (req, res, next) => {
+  try {
+    const cls = await findById('classes', req.params.id);
+    if (!cls) return res.status(404).json({ success: false, message: 'Class not found' });
+
+    const students = await findAll('students', { class: req.params.id });
+    if (students && students.length) {
+      return res.status(400).json({ success: false, message: `Cannot delete class "${cls.name}": ${students.length} student(s) are enrolled.` });
+    }
+    const assessments = await findAll('skillAssessments', { class: req.params.id });
+    if (assessments && assessments.length) {
+      return res.status(400).json({ success: false, message: `Cannot delete class "${cls.name}": ${assessments.length} assessment record(s) exist.` });
+    }
+
+    await remove('classes', req.params.id);
+    ok(res, null, 'Class deleted successfully');
   } catch (err) { next(err); }
 };

@@ -10,5 +10,6 @@ router.get('/:id', ctrl.get);
 router.put('/:id', authorize('admin'), ctrl.update);
 router.post('/:id/sections', authorize('admin'), ctrl.addSection);
 router.put('/:id/sections/:sectionId', authorize('admin'), ctrl.updateSection);
+router.delete('/:id', authorize('admin'), ctrl.remove);
 
 module.exports = router;
