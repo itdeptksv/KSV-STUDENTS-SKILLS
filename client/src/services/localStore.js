@@ -1,4 +1,4 @@
-﻿/**
+/**
  * localStore.js â€” Local-Only Storage Service for KSV Skill Sets.
  * Persists Skills Areas metadata, performance records, and supporting records in browser localStorage.
  * Works seamlessly without MongoDB or backend network connection.
@@ -26,13 +26,12 @@ const STORAGE_KEYS = {
 };
 
 export const isLocalMode = () => {
-  // Check explicit environment variable or default to local mode
+  // Use real Firestore backend API by default unless local/demo mode is explicitly enabled
   const envLocal = import.meta.env?.VITE_LOCAL_MODE;
   if (envLocal === 'true' || envLocal === true) return true;
   if (envLocal === 'false') return false;
-  // If VITE_DEMO_MODE is true, enable local-only mode
   if (import.meta.env?.VITE_DEMO_MODE === 'true' || import.meta.env?.VITE_DEMO_MODE === true) return true;
-  return true; // Default to true for this local-development phase
+  return false;
 };
 
 // â”€â”€ Seed Taxonomy: 12 Categories and Sub-Skills in Exact Specified Order â”€â”€â”€â”€â”€â”€
