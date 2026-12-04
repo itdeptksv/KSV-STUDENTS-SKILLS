@@ -10,7 +10,8 @@
     "test:auth": "jest tests/auth.test.js --forceExit",
     "test:students": "jest tests/students.test.js --forceExit --testTimeout=20000",
     "test:firestore": "node scripts/test-firestore.js",
-    "setup-admin": "node scripts/setupAdmin.js"
+    "setup-admin": "node scripts/setupAdmin.js",
+    "seed:admin": "node scripts/seedAdmin.js"
   },
   "jest": {
     "testEnvironment": "node",
