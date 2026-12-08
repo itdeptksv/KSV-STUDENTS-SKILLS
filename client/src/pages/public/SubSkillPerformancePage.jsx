@@ -17,7 +17,8 @@ import {
   assessments as assessmentsApi,
   skills as skillsApi,
 } from '../../services';
-import { storeFile, getFileDataUrl } from '../../services/indexedDb';
+import { getFileDataUrl } from '../../services/indexedDb';
+import { uploadFileToStorage } from '../../services/storageUpload';
 import { useAuth } from '../../context/AuthContext';
 import { formatDate, LEVEL_LABELS, LEVEL_COLORS } from '../../utils/helpers';
 import {
@@ -482,39 +483,36 @@ export default function SubSkillPerformancePage() {
 
     setCrSaving(true);
     try {
-      // Store supporting files into IndexedDB
+      // Upload supporting files to Firebase Storage
       const processedFiles = [];
       for (const f of crFiles) {
         if (f.file) {
-          const stored = await storeFile(f.file, f.description);
+          const uploaded = await uploadFileToStorage(f.file, {
+            module: 'classroom-performances',
+            recordId: crStudent,
+            description: f.description,
+          });
           processedFiles.push({
-            id: stored.id,
-            name: stored.name,
-            size: stored.size,
-            type: stored.type,
-            description: f.description.trim() || stored.name,
-            dataUrl: stored.dataUrl,
-            createdAt: stored.createdAt,
+            ...uploaded,
+            description: f.description.trim() || uploaded.originalName || uploaded.name,
           });
         } else {
           processedFiles.push(f);
         }
       }
 
-      // Store photos into IndexedDB
+      // Upload photos to Firebase Storage
       const processedPhotos = [];
       for (const p of crPhotos) {
         if (p.file) {
-          const stored = await storeFile(p.file, p.description);
+          const uploaded = await uploadFileToStorage(p.file, {
+            module: 'classroom-performances',
+            recordId: crStudent,
+            description: p.description,
+          });
           processedPhotos.push({
-            id: stored.id,
-            name: stored.name,
-            size: stored.size,
-            type: stored.type,
-            description: p.description.trim() || stored.name,
-            previewUrl: stored.dataUrl,
-            dataUrl: stored.dataUrl,
-            createdAt: stored.createdAt,
+            ...uploaded,
+            description: p.description.trim() || uploaded.originalName || uploaded.name,
           });
         } else {
           processedPhotos.push(p);
@@ -588,39 +586,36 @@ export default function SubSkillPerformancePage() {
 
     setCpSaving(true);
     try {
-      // Store supporting files into IndexedDB
+      // Upload supporting files to Firebase Storage
       const processedFiles = [];
       for (const f of cpFiles) {
         if (f.file) {
-          const stored = await storeFile(f.file, f.description);
+          const uploaded = await uploadFileToStorage(f.file, {
+            module: 'competition-performances',
+            recordId: cpStudent,
+            description: f.description,
+          });
           processedFiles.push({
-            id: stored.id,
-            name: stored.name,
-            size: stored.size,
-            type: stored.type,
-            description: f.description.trim() || stored.name,
-            dataUrl: stored.dataUrl,
-            createdAt: stored.createdAt,
+            ...uploaded,
+            description: f.description.trim() || uploaded.originalName || uploaded.name,
           });
         } else {
           processedFiles.push(f);
         }
       }
 
-      // Store photos into IndexedDB
+      // Upload photos to Firebase Storage
       const processedPhotos = [];
       for (const p of cpPhotos) {
         if (p.file) {
-          const stored = await storeFile(p.file, p.description);
+          const uploaded = await uploadFileToStorage(p.file, {
+            module: 'competition-performances',
+            recordId: cpStudent,
+            description: p.description,
+          });
           processedPhotos.push({
-            id: stored.id,
-            name: stored.name,
-            size: stored.size,
-            type: stored.type,
-            description: p.description.trim() || stored.name,
-            previewUrl: stored.dataUrl,
-            dataUrl: stored.dataUrl,
-            createdAt: stored.createdAt,
+            ...uploaded,
+            description: p.description.trim() || uploaded.originalName || uploaded.name,
           });
         } else {
           processedPhotos.push(p);

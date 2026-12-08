@@ -94,6 +94,7 @@ const routes = [
   ['/competitions', './routes/competitions'],
   ['/gallery', './routes/gallery'],
   ['/reports', './routes/reports'],
+  ['/files', './routes/files'],
   ['', './routes/misc'],
 ];
 
@@ -101,6 +102,12 @@ for (const [path, routeFile] of routes) {
   app.use(`/api${path}`, require(routeFile));
   app.use(`/api/v1${path}`, require(routeFile));
 }
+
+const createPerformanceRouter = require('./routes/performances');
+app.use('/api/classroom-performances', createPerformanceRouter('classroomPerformances'));
+app.use('/api/v1/classroom-performances', createPerformanceRouter('classroomPerformances'));
+app.use('/api/competition-performances', createPerformanceRouter('competitionPerformances'));
+app.use('/api/v1/competition-performances', createPerformanceRouter('competitionPerformances'));
 
 // Serve uploaded files (submissions, gallery, etc.)
 const uploadRoot = path.resolve(process.env.UPLOAD_DIR || 'uploads');

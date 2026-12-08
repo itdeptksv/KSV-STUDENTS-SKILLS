@@ -7,6 +7,16 @@ const { findOne, findById, create, update } = require('../services/firestoreServ
 const DEMO_USERS = require('../config/demoUsers');
 const { ok } = require('../utils/response');
 const audit = require('../utils/audit');
+const { signFileUrl, isValidStoragePath } = require('../services/storageService');
+
+function hydrateSafeUser(user) {
+  if (!user) return user;
+  if (user.photoStoragePath && isValidStoragePath(user.photoStoragePath)) {
+    const signed = signFileUrl(user.photoStoragePath);
+    return { ...user, photo: signed, profilePhoto: signed };
+  }
+  return user;
+}
 
 const isLocalMode = () => process.env.LOCAL_MODE === 'true';
 
@@ -58,7 +68,7 @@ exports.login = async (req, res, next) => {
     await audit(user._id, 'LOGIN', 'User', user._id, null, req.ip);
 
     const { password: _p, refreshTokens: _rt, ...safeUser } = user;
-    ok(res, { accessToken, refreshToken, user: safeUser }, 'Login successful');
+    ok(res, { accessToken, refreshToken, user: hydrateSafeUser(safeUser) }, 'Login successful');
   } catch (err) { next(err); }
 };
 
@@ -112,7 +122,7 @@ exports.logout = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-exports.me = (req, res) => ok(res, req.user);
+exports.me = (req, res) => ok(res, hydrateSafeUser(req.user));
 
 exports.setupAdmin = async (req, res, next) => {
   try {

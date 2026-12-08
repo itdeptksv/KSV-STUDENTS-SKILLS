@@ -151,19 +151,30 @@ export default function UsersPage() {
         assignedSkillAreas: values.role === 'skill_teacher' ? selectedSkillAreas : [],
       };
 
-      // Resolve staff photo URL (Firebase Storage, with data-URL fallback)
+      // Upload staff photo to Firebase Storage (with local fallback only in LOCAL_MODE)
       let photoUrl;
+      let photoStoragePath;
+      let photoMeta;
       if (staffPhoto) {
-        const { url } = await uploadStaffPhoto(staffPhoto, editing?._id || values.email);
-        photoUrl = url;
+        const uploaded = await uploadStaffPhoto(staffPhoto, editing?._id || values.email);
+        photoUrl = uploaded.url;
+        photoStoragePath = uploaded.storagePath;
+        photoMeta = uploaded.meta;
       } else if (photoCleared) {
         photoUrl = '';
+        photoStoragePath = '';
       } else if (existingPhoto) {
         photoUrl = existingPhoto;
       }
       if (photoUrl !== undefined) {
         payload.photo = photoUrl;
         payload.profilePhoto = photoUrl;
+      }
+      if (photoStoragePath !== undefined) {
+        payload.photoStoragePath = photoStoragePath;
+      }
+      if (photoMeta) {
+        payload.photoMeta = photoMeta;
       }
 
       if (editing) {

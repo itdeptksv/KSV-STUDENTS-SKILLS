@@ -20,7 +20,7 @@ import Input from '../../components/common/Input';
 import Select from '../../components/common/Select';
 import EmptyState from '../../components/common/EmptyState';
 import { PageLoader } from '../../components/common/Spinner';
-import { storeFile } from '../../services/indexedDb';
+import { uploadFileToStorage } from '../../services/storageUpload';
 import StudentAvatar from '../../components/students/StudentAvatar';
 import {
   Users,
@@ -218,33 +218,27 @@ export default function ClassTeacherDashboard() {
       let supportingFiles = [];
 
       if (crFile) {
-        const stored = await storeFile(crFile, crTitle);
-        const fileObj = {
-          id: stored.id,
-          name: stored.name,
-          type: stored.type,
-          size: stored.size,
-          dataUrl: stored.dataUrl,
-        };
-        attachments.push(fileObj);
+        const uploaded = await uploadFileToStorage(crFile, {
+          module: 'classroom-performances',
+          recordId: crStudent,
+          description: crTitle,
+        });
+        attachments.push(uploaded);
         if (crFile.type?.startsWith('image/')) {
-          photos.push(fileObj);
+          photos.push(uploaded);
         } else {
-          supportingFiles.push(fileObj);
+          supportingFiles.push(uploaded);
         }
       }
 
       if (crPdfFile) {
-        const storedPdf = await storeFile(crPdfFile, `${crTitle} Document`);
-        const pdfObj = {
-          id: storedPdf.id,
-          name: storedPdf.name,
-          type: storedPdf.type || 'application/pdf',
-          size: storedPdf.size,
-          dataUrl: storedPdf.dataUrl,
-        };
-        attachments.push(pdfObj);
-        supportingFiles.push(pdfObj);
+        const uploadedPdf = await uploadFileToStorage(crPdfFile, {
+          module: 'classroom-performances',
+          recordId: crStudent,
+          description: `${crTitle} Document`,
+        });
+        attachments.push(uploadedPdf);
+        supportingFiles.push(uploadedPdf);
       }
 
       await classroomApi.create({
@@ -341,25 +335,21 @@ export default function ClassTeacherDashboard() {
       let supportingFiles = [];
 
       if (compPhotoFile) {
-        const storedPhoto = await storeFile(compPhotoFile, `${compName} Photo`);
-        photos.push({
-          id: storedPhoto.id,
-          name: storedPhoto.name,
-          type: storedPhoto.type || 'image/png',
-          size: storedPhoto.size,
-          dataUrl: storedPhoto.dataUrl,
+        const uploadedPhoto = await uploadFileToStorage(compPhotoFile, {
+          module: 'competition-performances',
+          recordId: compStudent,
+          description: `${compName} Photo`,
         });
+        photos.push(uploadedPhoto);
       }
 
       if (compPdfFile) {
-        const storedPdf = await storeFile(compPdfFile, `${compName} Certificate`);
-        supportingFiles.push({
-          id: storedPdf.id,
-          name: storedPdf.name,
-          type: storedPdf.type || 'application/pdf',
-          size: storedPdf.size,
-          dataUrl: storedPdf.dataUrl,
+        const uploadedPdf = await uploadFileToStorage(compPdfFile, {
+          module: 'competition-performances',
+          recordId: compStudent,
+          description: `${compName} Certificate`,
         });
+        supportingFiles.push(uploadedPdf);
       }
 
       await competitionApi.create({

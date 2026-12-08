@@ -1,44 +1,36 @@
-const fs = require('fs');
-const path = require('path');
+const { v4: uuidv4 } = require('uuid');
 const { findAll, findById, create, update, remove } = require('../services/firestoreService');
 const { ok, created, paginated } = require('../utils/response');
 const audit = require('../utils/audit');
+const {
+  uploadBuffer,
+  deleteFile,
+  streamFromStorage,
+  signFileUrl,
+  isValidStoragePath,
+  sanitizeSegment,
+} = require('../services/storageService');
 
-const UPLOAD_ROOT = process.env.UPLOAD_DIR || 'uploads';
-const GALLERY_DIR = path.join(UPLOAD_ROOT, 'gallery');
-
-const ensureGalleryDir = () => {
-  if (!fs.existsSync(GALLERY_DIR)) fs.mkdirSync(GALLERY_DIR, { recursive: true });
-};
-
-const galleryFilePath = (filename) => path.join(GALLERY_DIR, filename);
-
-const mediaUrl = (req, filename) => `${req.protocol}://${req.get('host')}/api/gallery/media/${filename}`;
-
-const mimeFor = (filename) => {
-  const ext = path.extname(filename).toLowerCase();
-  const map = {
-    '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
-    '.webp': 'image/webp', '.gif': 'image/gif',
-    '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm',
-    '.mkv': 'video/x-matroska',
-  };
-  return map[ext] || 'application/octet-stream';
-};
-
-const deleteStoredFile = (filename) => {
-  if (!filename) return false;
-  try {
-    const file = galleryFilePath(filename);
-    if (fs.existsSync(file)) {
-      fs.unlinkSync(file);
-      return true;
-    }
-  } catch (err) {
-    console.warn('Failed to delete stored gallery file', filename, err.message);
+function hydrateAlbum(album) {
+  if (!album) return album;
+  if (album.coverImage && isValidStoragePath(album.coverImage)) {
+    return { ...album, coverImageUrl: signFileUrl(album.coverImage) };
   }
-  return false;
-};
+  return album;
+}
+
+function hydrateItem(item) {
+  if (!item) return item;
+  const hydrated = { ...item };
+  if (hydrated.filePath && isValidStoragePath(hydrated.filePath)) {
+    hydrated.fileUrl = signFileUrl(hydrated.filePath);
+    hydrated.downloadUrl = signFileUrl(hydrated.filePath, { download: true });
+  }
+  if (hydrated.thumbnailStoragePath && isValidStoragePath(hydrated.thumbnailStoragePath)) {
+    hydrated.thumbnailUrl = signFileUrl(hydrated.thumbnailStoragePath);
+  }
+  return hydrated;
+}
 
 exports.listAlbums = async (req, res, next) => {
   try {
@@ -50,7 +42,8 @@ exports.listAlbums = async (req, res, next) => {
     const page = parseInt(req.query.page, 10) || 1;
     const limit = parseInt(req.query.limit, 10) || 20;
     const start = (page - 1) * limit;
-    paginated(res, albums.slice(start, start + limit), { total: albums.length, page, limit, pages: Math.ceil(albums.length / limit) || 1 });
+    const sliced = albums.slice(start, start + limit).map(hydrateAlbum);
+    paginated(res, sliced, { total: albums.length, page, limit, pages: Math.ceil(albums.length / limit) || 1 });
   } catch (err) { next(err); }
 };
 
@@ -59,20 +52,35 @@ exports.createAlbum = async (req, res, next) => {
     const { title, description, skillArea, academicYear, isPublic } = req.body;
     if (!title) return res.status(400).json({ success: false, message: 'Title is required' });
 
-    let coverImage = '', coverImageUrl = '';
+    const albumId = uuidv4();
+    let coverImage = '';
+    let coverImageUrl = '';
+    let coverImageMeta = null;
+
     if (req.file) {
-      ensureGalleryDir();
-      coverImage = req.file.filename;
-      coverImageUrl = mediaUrl(req, coverImage);
+      const meta = await uploadBuffer({
+        buffer: req.file.buffer,
+        originalName: req.file.originalname,
+        mimeType: req.file.mimetype,
+        size: req.file.size,
+        folder: `gallery/albums/${sanitizeSegment(albumId)}`,
+        module: 'gallery',
+        recordId: albumId,
+        uploadedBy: req.user._id,
+      });
+      coverImage = meta.storagePath;
+      coverImageUrl = meta.url;
+      coverImageMeta = meta;
     }
 
     const album = await create('galleryAlbums', {
       title, description, skillArea, academicYear,
       coverImage, coverImageUrl,
+      ...(coverImageMeta ? { coverImageMeta } : {}),
       isPublic: isPublic !== 'false',
       createdBy: req.user._id,
-    });
-    created(res, album);
+    }, albumId);
+    created(res, hydrateAlbum(album));
   } catch (err) { next(err); }
 };
 
@@ -88,16 +96,29 @@ exports.updateAlbum = async (req, res, next) => {
       updatedAt: new Date().toISOString(),
     };
 
+    let oldCoverToDelete = null;
     if (req.file) {
-      ensureGalleryDir();
-      // Replace thumbnail: remove the old stored file when safe.
-      if (existing.coverImage) deleteStoredFile(existing.coverImage);
-      updateData.coverImage = req.file.filename;
-      updateData.coverImageUrl = mediaUrl(req, req.file.filename);
+      const meta = await uploadBuffer({
+        buffer: req.file.buffer,
+        originalName: req.file.originalname,
+        mimeType: req.file.mimetype,
+        size: req.file.size,
+        folder: `gallery/albums/${sanitizeSegment(req.params.id)}`,
+        module: 'gallery',
+        recordId: req.params.id,
+        uploadedBy: req.user._id,
+      });
+      if (existing.coverImage && isValidStoragePath(existing.coverImage)) {
+        oldCoverToDelete = existing.coverImage;
+      }
+      updateData.coverImage = meta.storagePath;
+      updateData.coverImageUrl = meta.url;
+      updateData.coverImageMeta = meta;
     }
 
     const album = await update('galleryAlbums', req.params.id, updateData);
-    ok(res, album);
+    if (oldCoverToDelete) await deleteFile(oldCoverToDelete);
+    ok(res, hydrateAlbum(album));
   } catch (err) { next(err); }
 };
 
@@ -106,15 +127,18 @@ exports.deleteAlbum = async (req, res, next) => {
     const album = await findById('galleryAlbums', req.params.id);
     if (!album) return res.status(404).json({ success: false, message: 'Album not found' });
 
-    // Remove all items in the album and their stored media files.
     const items = await findAll('galleryItems', { album: req.params.id });
     for (const item of items) {
-      if (item.filePath) deleteStoredFile(item.filePath);
+      if (item.filePath && isValidStoragePath(item.filePath)) await deleteFile(item.filePath);
+      if (item.thumbnailStoragePath && isValidStoragePath(item.thumbnailStoragePath)) {
+        await deleteFile(item.thumbnailStoragePath);
+      }
       await remove('galleryItems', item._id);
     }
 
-    // Remove the album thumbnail when safe.
-    if (album.coverImage) deleteStoredFile(album.coverImage);
+    if (album.coverImage && isValidStoragePath(album.coverImage)) {
+      await deleteFile(album.coverImage);
+    }
 
     await remove('galleryAlbums', req.params.id);
     await audit(req.user._id, 'DELETE_GALLERY_ALBUM', 'GalleryAlbum', req.params.id, null, req.ip);
@@ -132,7 +156,8 @@ exports.listItems = async (req, res, next) => {
     const page = parseInt(req.query.page, 10) || 1;
     const limit = parseInt(req.query.limit, 10) || 20;
     const start = (page - 1) * limit;
-    paginated(res, items.slice(start, start + limit), { total: items.length, page, limit, pages: Math.ceil(items.length / limit) || 1 });
+    const sliced = items.slice(start, start + limit).map(hydrateItem);
+    paginated(res, sliced, { total: items.length, page, limit, pages: Math.ceil(items.length / limit) || 1 });
   } catch (err) { next(err); }
 };
 
@@ -143,42 +168,68 @@ exports.submitItem = async (req, res, next) => {
 
     if (!title) return res.status(400).json({ success: false, message: 'Title is required' });
 
-    // Consent verification is required for non-admin submissions.
     if (req.user.role !== 'admin' && (!consentVerified || consentVerified === 'false')) {
       return res.status(400).json({ success: false, message: 'Consent must be verified before submission' });
     }
 
-    let filePath = '', fileUrl = '';
+    const itemId = uuidv4();
+    let filePath = '';
+    let fileUrl = '';
+    let fileMeta = null;
+
     if (req.file) {
-      ensureGalleryDir();
-      filePath = req.file.filename;
-      fileUrl = mediaUrl(req, filePath);
+      fileMeta = await uploadBuffer({
+        buffer: req.file.buffer,
+        originalName: req.file.originalname,
+        mimeType: req.file.mimetype,
+        size: req.file.size,
+        folder: `gallery/items/${sanitizeSegment(albumId)}`,
+        module: 'gallery',
+        recordId: itemId,
+        uploadedBy: req.user._id,
+      });
+      filePath = fileMeta.storagePath;
+      fileUrl = fileMeta.url;
     }
 
     const itemData = {
       album: albumId, title, caption, type: type || 'photo', skillArea,
       filePath, fileUrl,
+      ...(fileMeta ? { fileMeta } : {}),
       taggedStudents: taggedStudents || [],
       displayNameOnly: displayNameOnly !== false,
       consentVerified: req.user.role === 'admin' || consentVerified === 'true',
       status: req.user.role === 'admin' ? 'approved' : 'pending',
       submittedBy: req.user._id,
     };
-    // Persist the external video URL only when provided. Passing `undefined`
-    // to Firestore throws, so the field is added conditionally.
+
+    if (req.thumbnailFile) {
+      const thumbMeta = await uploadBuffer({
+        buffer: req.thumbnailFile.buffer,
+        originalName: req.thumbnailFile.originalname,
+        mimeType: req.thumbnailFile.mimetype,
+        size: req.thumbnailFile.size,
+        folder: `gallery/thumbnails/${sanitizeSegment(albumId)}`,
+        module: 'gallery',
+        recordId: itemId,
+        uploadedBy: req.user._id,
+      });
+      itemData.thumbnailStoragePath = thumbMeta.storagePath;
+      itemData.thumbnailUrl = thumbMeta.url;
+    } else if (thumbnailUrl && thumbnailUrl.trim() && !thumbnailUrl.trim().startsWith('data:')) {
+      itemData.thumbnailUrl = thumbnailUrl.trim();
+    }
+
     if (externalUrl && externalUrl.trim()) {
       itemData.externalUrl = externalUrl.trim();
-    }
-    if (thumbnailUrl && thumbnailUrl.trim()) {
-      itemData.thumbnailUrl = thumbnailUrl.trim();
     }
     if (req.user.role === 'admin') {
       itemData.approvedBy = req.user._id;
       itemData.approvedAt = new Date().toISOString();
     }
 
-    const item = await create('galleryItems', itemData);
-    created(res, item, req.user.role === 'admin' ? 'Item added' : 'Submitted for approval');
+    const item = await create('galleryItems', itemData, itemId);
+    created(res, hydrateItem(item), req.user.role === 'admin' ? 'Item added' : 'Submitted for approval');
   } catch (err) { next(err); }
 };
 
@@ -192,26 +243,59 @@ exports.updateItem = async (req, res, next) => {
       title, caption, type, skillArea,
       updatedAt: new Date().toISOString(),
     };
-    // Persist the submitted external URL so clearing the field removes the
-    // saved value. An empty string clears it; a non-empty value replaces it.
     if (externalUrl !== undefined) {
       updateData.externalUrl = (externalUrl || '').trim();
     }
-    // Persist the video thumbnail so clearing/replacing it is reflected.
-    if (thumbnailUrl !== undefined) {
+
+    let oldThumbToDelete = null;
+    if (req.thumbnailFile) {
+      const thumbMeta = await uploadBuffer({
+        buffer: req.thumbnailFile.buffer,
+        originalName: req.thumbnailFile.originalname,
+        mimeType: req.thumbnailFile.mimetype,
+        size: req.thumbnailFile.size,
+        folder: `gallery/thumbnails/${sanitizeSegment(existing.album)}`,
+        module: 'gallery',
+        recordId: req.params.id,
+        uploadedBy: req.user._id,
+      });
+      if (existing.thumbnailStoragePath && isValidStoragePath(existing.thumbnailStoragePath)) {
+        oldThumbToDelete = existing.thumbnailStoragePath;
+      }
+      updateData.thumbnailStoragePath = thumbMeta.storagePath;
+      updateData.thumbnailUrl = thumbMeta.url;
+    } else if (thumbnailUrl !== undefined && !String(thumbnailUrl).startsWith('data:')) {
       updateData.thumbnailUrl = (thumbnailUrl || '').trim();
+      if (!updateData.thumbnailUrl && existing.thumbnailStoragePath && isValidStoragePath(existing.thumbnailStoragePath)) {
+        oldThumbToDelete = existing.thumbnailStoragePath;
+        updateData.thumbnailStoragePath = '';
+      }
     }
 
+    let oldFileToDelete = null;
     if (req.file) {
-      ensureGalleryDir();
-      // Replace media: remove the old stored file only after successful replacement.
-      if (existing.filePath) deleteStoredFile(existing.filePath);
-      updateData.filePath = req.file.filename;
-      updateData.fileUrl = mediaUrl(req, req.file.filename);
+      const fileMeta = await uploadBuffer({
+        buffer: req.file.buffer,
+        originalName: req.file.originalname,
+        mimeType: req.file.mimetype,
+        size: req.file.size,
+        folder: `gallery/items/${sanitizeSegment(existing.album)}`,
+        module: 'gallery',
+        recordId: req.params.id,
+        uploadedBy: req.user._id,
+      });
+      if (existing.filePath && isValidStoragePath(existing.filePath)) {
+        oldFileToDelete = existing.filePath;
+      }
+      updateData.filePath = fileMeta.storagePath;
+      updateData.fileUrl = fileMeta.url;
+      updateData.fileMeta = fileMeta;
     }
 
     const item = await update('galleryItems', req.params.id, updateData);
-    ok(res, item, 'Item updated');
+    if (oldFileToDelete) await deleteFile(oldFileToDelete);
+    if (oldThumbToDelete) await deleteFile(oldThumbToDelete);
+    ok(res, hydrateItem(item), 'Item updated');
   } catch (err) { next(err); }
 };
 
@@ -220,7 +304,10 @@ exports.deleteItem = async (req, res, next) => {
     const item = await findById('galleryItems', req.params.id);
     if (!item) return res.status(404).json({ success: false, message: 'Item not found' });
 
-    if (item.filePath) deleteStoredFile(item.filePath);
+    if (item.filePath && isValidStoragePath(item.filePath)) await deleteFile(item.filePath);
+    if (item.thumbnailStoragePath && isValidStoragePath(item.thumbnailStoragePath)) {
+      await deleteFile(item.thumbnailStoragePath);
+    }
     await remove('galleryItems', req.params.id);
     await audit(req.user._id, 'DELETE_GALLERY_ITEM', 'GalleryItem', req.params.id, null, req.ip);
     ok(res, null, 'Item deleted');
@@ -235,7 +322,7 @@ exports.approveItem = async (req, res, next) => {
     if (!item) return res.status(404).json({ success: false, message: 'Item not found' });
     await update('galleryAlbums', item.album, { isPublic: true });
     await audit(req.user._id, 'APPROVE_GALLERY', 'GalleryItem', item._id, null, req.ip);
-    ok(res, item, 'Item approved');
+    ok(res, hydrateItem(item), 'Item approved');
   } catch (err) { next(err); }
 };
 
@@ -246,7 +333,7 @@ exports.rejectItem = async (req, res, next) => {
       approvedAt: new Date().toISOString(), rejectionReason: req.body.reason || '',
     });
     if (!item) return res.status(404).json({ success: false, message: 'Item not found' });
-    ok(res, item, 'Item rejected');
+    ok(res, hydrateItem(item), 'Item rejected');
   } catch (err) { next(err); }
 };
 
@@ -254,23 +341,20 @@ exports.pendingItems = async (req, res, next) => {
   try {
     let items = await findAll('galleryItems', { status: 'pending' });
     items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    ok(res, items);
+    ok(res, items.map(hydrateItem));
   } catch (err) { next(err); }
 };
 
 exports.serveMedia = async (req, res, next) => {
   try {
-    const filename = req.params.filename;
-    if (!filename || /(\.\.|\/)/.test(filename)) {
+    const raw = req.query.path || req.params.filename;
+    if (!raw || raw.includes('..')) {
       return res.status(400).json({ success: false, message: 'Invalid filename' });
     }
-    const file = galleryFilePath(filename);
-    if (!fs.existsSync(file)) return res.status(404).json({ success: false, message: 'Media not found' });
-    const stat = fs.statSync(file);
-    res.setHeader('Content-Type', mimeFor(filename));
-    res.setHeader('Content-Length', stat.size);
-    res.setHeader('Accept-Ranges', 'bytes');
-    res.setHeader('Cache-Control', 'public, max-age=31536000');
-    fs.createReadStream(file).pipe(res);
+    const storagePath = raw.includes('/') ? raw : `gallery/${raw}`;
+    if (!storagePath.startsWith('gallery/')) {
+      return res.status(403).json({ success: false, message: 'Access denied' });
+    }
+    await streamFromStorage(storagePath, req, res, { download: false });
   } catch (err) { next(err); }
 };

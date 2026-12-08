@@ -1,7 +1,23 @@
+const { v4: uuidv4 } = require('uuid');
 const { findAll, findById, create, update, remove } = require('../services/firestoreService');
 const { ok, created, paginated } = require('../utils/response');
 const audit = require('../utils/audit');
 const ExcelJS = require('exceljs');
+const {
+  uploadBuffer,
+  deleteFile,
+  signFileUrl,
+  isValidStoragePath,
+  sanitizeSegment,
+} = require('../services/storageService');
+
+function hydrateStudent(student) {
+  if (!student) return student;
+  if (student.photoStoragePath && isValidStoragePath(student.photoStoragePath)) {
+    return { ...student, photo: signFileUrl(student.photoStoragePath) };
+  }
+  return student;
+}
 
 exports.list = async (req, res, next) => {
   try {
@@ -25,7 +41,11 @@ exports.list = async (req, res, next) => {
     const page = parseInt(req.query.page, 10) || 1;
     const limit = parseInt(req.query.limit, 10) || 100;
     const start = (page - 1) * limit;
-    paginated(res, students.slice(start, start + limit), { total: students.length, page, limit, pages: Math.ceil(students.length / limit) || 1 });
+    paginated(
+      res,
+      students.slice(start, start + limit).map(hydrateStudent),
+      { total: students.length, page, limit, pages: Math.ceil(students.length / limit) || 1 }
+    );
   } catch (err) { next(err); }
 };
 
@@ -38,24 +58,72 @@ exports.get = async (req, res, next) => {
       if (!assigned.includes(String(student.class)))
         return res.status(403).json({ success: false, message: 'Access denied' });
     }
-    ok(res, student);
+    ok(res, hydrateStudent(student));
   } catch (err) { next(err); }
 };
 
 exports.create = async (req, res, next) => {
   try {
-    const student = await create('students', { ...req.body, isActive: true, createdBy: req.user._id });
+    const studentId = uuidv4();
+    const payload = { ...req.body, isActive: true, createdBy: req.user._id };
+
+    if (req.file) {
+      const meta = await uploadBuffer({
+        buffer: req.file.buffer,
+        originalName: req.file.originalname,
+        mimeType: req.file.mimetype,
+        size: req.file.size,
+        folder: `students/${sanitizeSegment(studentId)}`,
+        module: 'students',
+        recordId: studentId,
+        uploadedBy: req.user._id,
+      });
+      payload.photo = meta.url;
+      payload.photoStoragePath = meta.storagePath;
+      payload.photoMeta = meta;
+    }
+
+    const student = await create('students', payload, studentId);
     await audit(req.user._id, 'CREATE_STUDENT', 'Student', student._id, null, req.ip);
-    created(res, student);
+    created(res, hydrateStudent(student));
   } catch (err) { next(err); }
 };
 
 exports.update = async (req, res, next) => {
   try {
-    const student = await update('students', req.params.id, { ...req.body, updatedBy: req.user._id });
-    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    const existing = await findById('students', req.params.id);
+    if (!existing) return res.status(404).json({ success: false, message: 'Student not found' });
+
+    const payload = { ...req.body, updatedBy: req.user._id };
+    let oldPhotoToDelete = null;
+
+    if (req.file) {
+      const meta = await uploadBuffer({
+        buffer: req.file.buffer,
+        originalName: req.file.originalname,
+        mimeType: req.file.mimetype,
+        size: req.file.size,
+        folder: `students/${sanitizeSegment(req.params.id)}`,
+        module: 'students',
+        recordId: req.params.id,
+        uploadedBy: req.user._id,
+      });
+      if (existing.photoStoragePath && isValidStoragePath(existing.photoStoragePath)) {
+        oldPhotoToDelete = existing.photoStoragePath;
+      }
+      payload.photo = meta.url;
+      payload.photoStoragePath = meta.storagePath;
+      payload.photoMeta = meta;
+    } else if (req.body.photo === '' && existing.photoStoragePath && isValidStoragePath(existing.photoStoragePath)) {
+      oldPhotoToDelete = existing.photoStoragePath;
+      payload.photoStoragePath = '';
+      payload.photoMeta = null;
+    }
+
+    const student = await update('students', req.params.id, payload);
+    if (oldPhotoToDelete) await deleteFile(oldPhotoToDelete);
     await audit(req.user._id, 'UPDATE_STUDENT', 'Student', student._id, null, req.ip);
-    ok(res, student);
+    ok(res, hydrateStudent(student));
   } catch (err) { next(err); }
 };
 
@@ -63,6 +131,9 @@ exports.remove = async (req, res, next) => {
   try {
     const student = await remove('students', req.params.id);
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    if (student.photoStoragePath && isValidStoragePath(student.photoStoragePath)) {
+      await deleteFile(student.photoStoragePath);
+    }
     await audit(req.user._id, 'DELETE_STUDENT', 'Student', student._id, null, req.ip);
     ok(res, null, 'Student permanently deleted');
   } catch (err) { next(err); }

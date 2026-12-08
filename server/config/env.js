@@ -13,6 +13,9 @@ const validateEnv = () => {
   if (!process.env.FIRESTORE_DATABASE_ID) {
     process.env.FIRESTORE_DATABASE_ID = 'kanchiskilleducation';
   }
+  if (!process.env.FIREBASE_STORAGE_BUCKET) {
+    process.env.FIREBASE_STORAGE_BUCKET = 'kanchi-skill-education.firebasestorage.app';
+  }
 };
 
 module.exports = validateEnv;

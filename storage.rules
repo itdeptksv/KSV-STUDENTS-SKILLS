@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Kanchi Skill Education — Private Firebase Storage Security Rules
+// All uploads, reads, downloads, and deletions are mediated by the
+// authenticated Express backend (custom JWT + role-based access control)
+// using the Firebase Admin SDK. Direct client access to the bucket is denied.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

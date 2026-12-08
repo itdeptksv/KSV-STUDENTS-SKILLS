@@ -633,7 +633,19 @@ export default function AcademicsPage() {
             Your browser does not support this video format.
           </video>
         )}
-        {viewer && !['image', 'pdf', 'video'].includes(viewer.type) && (
+        {viewer?.type === 'audio' && (
+          <div className="flex flex-col items-center justify-center gap-3 py-8">
+            <audio
+              aria-label={`Audio player for ${viewer.file.originalName || 'student work'}`}
+              src={viewer.url}
+              controls
+              className="w-full max-w-md"
+            >
+              Your browser does not support this audio format.
+            </audio>
+          </div>
+        )}
+        {viewer && !['image', 'pdf', 'video', 'audio'].includes(viewer.type) && (
           <p className="text-sm text-slate-600">This file type cannot be previewed in the browser. Download the file to view it.</p>
         )}
       </Modal>

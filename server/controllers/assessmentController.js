@@ -1,6 +1,12 @@
 const { findAll, findById, create, update } = require('../services/firestoreService');
 const { ok, created, paginated } = require('../utils/response');
 const audit = require('../utils/audit');
+const { hydrateFileUrls } = require('../services/storageService');
+
+function hydrateAssessment(a) {
+  if (!a || !Array.isArray(a.evidence)) return a;
+  return { ...a, evidence: a.evidence.map(hydrateFileUrls) };
+}
 
 exports.list = async (req, res, next) => {
   try {
@@ -26,7 +32,7 @@ exports.list = async (req, res, next) => {
     const page = parseInt(req.query.page, 10) || 1;
     const limit = parseInt(req.query.limit, 10) || 20;
     const start = (page - 1) * limit;
-    paginated(res, list.slice(start, start + limit), { total: list.length, page, limit, pages: Math.ceil(list.length / limit) || 1 });
+    paginated(res, list.slice(start, start + limit).map(hydrateAssessment), { total: list.length, page, limit, pages: Math.ceil(list.length / limit) || 1 });
   } catch (err) { next(err); }
 };
 
@@ -34,7 +40,7 @@ exports.get = async (req, res, next) => {
   try {
     const a = await findById('assessments', req.params.id);
     if (!a) return res.status(404).json({ success: false, message: 'Assessment not found' });
-    ok(res, a);
+    ok(res, hydrateAssessment(a));
   } catch (err) { next(err); }
 };
 

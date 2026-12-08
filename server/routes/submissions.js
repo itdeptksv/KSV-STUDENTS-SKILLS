@@ -4,7 +4,23 @@ const ctrl = require('../controllers/submissionController');
 const { authenticate, authorize } = require('../middleware/auth');
 const { uploadSubmission } = require('../utils/upload');
 
-const uploadMultiple = uploadSubmission('submissions').array('files', 200);
+const uploadMultiple = uploadSubmission().array('files', 200);
+
+const uploadSingleOrMany = (req, res, next) => {
+  uploadSubmission().fields([
+    { name: 'file', maxCount: 1 },
+    { name: 'files', maxCount: 200 },
+  ])(req, res, (err) => {
+    if (err) return next(err);
+    if (req.files) {
+      req.files = [
+        ...(req.files.file || []),
+        ...(req.files.files || []),
+      ];
+    }
+    next();
+  });
+};
 
 // Public read-only endpoints (Common Page — view only, no auth required)
 router.get('/', ctrl.list);
@@ -30,7 +46,7 @@ router.put(
   '/:id/files/:fileId',
   authenticate,
   authorize('admin', 'class_teacher', 'skill_teacher'),
-  uploadMultiple,
+  uploadSingleOrMany,
   ctrl.replaceFile
 );
 

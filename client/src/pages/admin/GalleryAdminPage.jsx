@@ -153,6 +153,7 @@ export default function GalleryAdminPage() {
   const [itemPreview, setItemPreview] = useState(null);
   const [itemThumbnail, setItemThumbnail] = useState(null);
   const [thumbFileData, setThumbFileData] = useState(null);
+  const [thumbFile, setThumbFile] = useState(null);
   const [thumbRemoved, setThumbRemoved] = useState(false);
 
   const albumForm = useForm({ defaultValues: { title: '', description: '', skillArea: '', academicYear: '', isPublic: true } });
@@ -313,12 +314,14 @@ export default function GalleryAdminPage() {
 
   // ── Manual video thumbnail (image) ──
   const handleThumbFileChange = (file) => {
-    if (!file) { setThumbFileData(null); return; }
+    if (!file) { setThumbFileData(null); setThumbFile(null); return; }
     setThumbRemoved(false);
+    setThumbFile(file);
     fileToDataUrl(file).then((dataUrl) => setThumbFileData(dataUrl || null)).catch(() => setThumbFileData(null));
   };
   const handleThumbRemove = () => {
     setThumbFileData(null);
+    setThumbFile(null);
     setThumbRemoved(true);
   };
 
@@ -380,6 +383,7 @@ export default function GalleryAdminPage() {
       if (values.skillArea) fd.append('skillArea', values.skillArea);
       if (values.externalUrl && values.externalUrl.trim()) fd.append('externalUrl', values.externalUrl.trim());
       if (itemFile) fd.append('file', itemFile);
+      if (thumbFile && !thumbRemoved) fd.append('thumbnail', thumbFile);
       fd.append('thumbnailUrl', resolveThumb(values, null));
 
       await galleryApi.submitItem(viewingAlbum._id, fd);
@@ -448,6 +452,7 @@ export default function GalleryAdminPage() {
       // saved URL. An empty string clears it; a non-empty value replaces it.
       fd.append('externalUrl', (values.externalUrl || '').trim());
       if (itemFile) fd.append('file', itemFile);
+      if (thumbFile && !thumbRemoved) fd.append('thumbnail', thumbFile);
       fd.append('thumbnailUrl', resolveThumb(values, item));
 
       await galleryApi.updateItem(item._id, fd);

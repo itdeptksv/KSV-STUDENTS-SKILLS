@@ -1,9 +1,11 @@
 import { GraduationCap } from 'lucide-react';
+import { resolveStorageUrl } from '../../services/storageUpload';
 
 const studentPhotoUrl = (student) => {
   if (!student || !student.photo) return null;
-  if (student.photo.startsWith('data:')) return student.photo;
-  return `/${student.photo}`;
+  if (/^(data:|blob:|https?:)/i.test(student.photo)) return student.photo;
+  if (student.photo.startsWith('/api/')) return resolveStorageUrl(student.photo);
+  return resolveStorageUrl(student.photo.startsWith('/') ? student.photo : `/${student.photo}`);
 };
 
 const sizeClasses = {

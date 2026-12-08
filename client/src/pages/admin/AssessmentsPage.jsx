@@ -14,7 +14,7 @@ import { Plus, CheckCircle, XCircle, Eye, FileText, Image as ImageIcon, Download
 import toast from 'react-hot-toast';
 import { formatDate, LEVEL_LABELS, LEVEL_COLORS } from '../../utils/helpers';
 import { useAuth } from '../../context/AuthContext';
-import { storeFile } from '../../services/indexedDb';
+import { uploadFileToStorage } from '../../services/storageUpload';
 
 const STATUS_VARIANT = { draft: 'gray', submitted: 'yellow', approved: 'green', rejected: 'red' };
 
@@ -78,15 +78,14 @@ export default function AssessmentsPage() {
     try {
       let evidence = [];
       if (evidenceFile) {
-        const stored = await storeFile(evidenceFile, evidenceDesc);
+        const uploaded = await uploadFileToStorage(evidenceFile, {
+          module: 'assessments',
+          recordId: values.student || '',
+          description: evidenceDesc,
+        });
         evidence.push({
-          id: stored.id,
-          name: stored.name,
-          type: stored.type,
-          size: stored.size,
-          description: evidenceDesc || stored.name,
-          dataUrl: stored.dataUrl,
-          createdAt: stored.createdAt,
+          ...uploaded,
+          description: evidenceDesc || uploaded.originalName || uploaded.name,
         });
       }
 
