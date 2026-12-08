@@ -36,9 +36,17 @@ const ALL_ALLOWED_TYPES = [
 ];
 
 const DEFAULT_URL_TTL_SECONDS = 60 * 60 * 6; // 6 hours
+let ephemeralTestSecret;
 
 function getSigningSecret() {
-  return process.env.JWT_SECRET || 'ksv_dev_jwt_secret_change_in_production_32chars';
+  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable is required to sign file URLs in production.');
+  }
+  if (!ephemeralTestSecret) {
+    ephemeralTestSecret = crypto.randomBytes(48).toString('hex');
+  }
+  return ephemeralTestSecret;
 }
 
 function sanitizeSegment(value, fallback = 'general') {
