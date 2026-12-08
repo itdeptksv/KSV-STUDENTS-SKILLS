@@ -127,64 +127,78 @@ exports.createBatch = async (req, res, next) => {
 
     const folder = submissionFolder(req.body.academicYearLabel || academicYear.label || academicYearId, month);
     const records = [];
+    const uploadedPaths = [];
 
-    if (unassigned) {
-      for (const file of files) {
-        const meta = await uploadBuffer({
-          buffer: file.buffer,
-          originalName: file.originalname,
-          mimeType: file.mimetype,
-          size: file.size,
-          folder,
-          module: 'submissions',
-          recordId: batchId,
-          uploadedBy: req.user._id,
-        });
-        records.push({
-          academicYear: academicYearId,
-          month,
-          batchId,
-          files: [meta],
-          submittedBy: req.user._id,
-        });
+    try {
+      if (unassigned) {
+        for (const file of files) {
+          const meta = await uploadBuffer({
+            buffer: file.buffer,
+            originalName: file.originalname,
+            mimeType: file.mimetype,
+            size: file.size,
+            folder,
+            module: 'submissions',
+            recordId: batchId,
+            uploadedBy: req.user._id,
+          });
+          uploadedPaths.push(meta.storagePath);
+          records.push({
+            academicYear: academicYearId,
+            month,
+            batchId,
+            files: [meta],
+            submittedBy: req.user._id,
+          });
+        }
+      } else {
+        const assignedIndexes = new Set();
+        const validatedAssignments = [];
+        for (const assignment of assignments) {
+          const fileIndex = Number(assignment.fileIndex);
+          if (!Number.isInteger(fileIndex) || fileIndex < 0 || fileIndex >= files.length || assignedIndexes.has(fileIndex))
+            return res.status(400).json({ success: false, message: 'File assignments are invalid' });
+          assignedIndexes.add(fileIndex);
+          if (!classTeacherScopeOk(req.user, assignment.class))
+            return res.status(403).json({ success: false, message: 'Not assigned to one or more selected classes' });
+          const studentDoc = await findById('students', assignment.student);
+          if (!studentDoc) return res.status(404).json({ success: false, message: 'A selected student was not found' });
+          validatedAssignments.push({ file: files[fileIndex], studentDoc });
+        }
+
+        for (const { file, studentDoc } of validatedAssignments) {
+          const meta = await uploadBuffer({
+            buffer: file.buffer,
+            originalName: file.originalname,
+            mimeType: file.mimetype,
+            size: file.size,
+            folder,
+            module: 'submissions',
+            recordId: studentDoc._id,
+            uploadedBy: req.user._id,
+          });
+          uploadedPaths.push(meta.storagePath);
+          records.push({
+            student: studentDoc._id,
+            class: studentDoc.class,
+            section: studentDoc.section,
+            academicYear: academicYearId,
+            month,
+            batchId,
+            files: [meta],
+            submittedBy: req.user._id,
+          });
+        }
       }
-    } else {
-      const assignedIndexes = new Set();
-      for (const assignment of assignments) {
-        const fileIndex = Number(assignment.fileIndex);
-        if (!Number.isInteger(fileIndex) || assignedIndexes.has(fileIndex))
-          return res.status(400).json({ success: false, message: 'File assignments are invalid' });
-        assignedIndexes.add(fileIndex);
-        if (!classTeacherScopeOk(req.user, assignment.class))
-          return res.status(403).json({ success: false, message: 'Not assigned to one or more selected classes' });
-        const studentDoc = await findById('students', assignment.student);
-        if (!studentDoc) return res.status(404).json({ success: false, message: 'A selected student was not found' });
-        const file = files[fileIndex];
-        const meta = await uploadBuffer({
-          buffer: file.buffer,
-          originalName: file.originalname,
-          mimeType: file.mimetype,
-          size: file.size,
-          folder,
-          module: 'submissions',
-          recordId: studentDoc._id,
-          uploadedBy: req.user._id,
-        });
-        records.push({
-          student: studentDoc._id,
-          class: studentDoc.class,
-          section: studentDoc.section,
-          academicYear: academicYearId,
-          month,
-          batchId,
-          files: [meta],
-          submittedBy: req.user._id,
-        });
+
+      const created_records = await Promise.all(records.map((r) => create('submissions', r)));
+      created(res, created_records.map(hydrateSubmission), 'Monthly student work uploaded successfully');
+    } catch (uploadErr) {
+      if (uploadedPaths.length) {
+        await Promise.all(uploadedPaths.map((p) => deleteFile(p)));
       }
+      throw uploadErr;
     }
-
-    const created_records = await Promise.all(records.map((r) => create('submissions', r)));
-    created(res, created_records.map(hydrateSubmission), 'Monthly student work uploaded successfully');
   } catch (err) { next(err); }
 };
 

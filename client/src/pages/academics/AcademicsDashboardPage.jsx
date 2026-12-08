@@ -25,14 +25,14 @@ const MONTHS = [
 ].map((label, index) => ({ value: String(index + 1), label }));
 
 const ALLOWED_TYPES = [
-  'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
   'application/pdf',
-  'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'video/mp4', 'video/quicktime', 'video/webm',
-  'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/aac', 'audio/mp4',
+  'video/mp4',
+  'video/quicktime',
 ];
-const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_FILES = 200;
 
 /* Spine colour palette — one per month, navy/gold/teal theme */
@@ -53,8 +53,8 @@ const fileTypeIcon = (file) => {
 };
 
 const fileError = (file) => {
-  if (!ALLOWED_TYPES.includes(file.type)) return 'Unsupported file type. Use Image, PDF, Word, Excel, Audio, or Video.';
-  if (file.size > MAX_FILE_SIZE) return 'Files must be 50 MB or smaller.';
+  if (!ALLOWED_TYPES.includes(file.type)) return 'Use a JPEG, PNG, WebP, PDF, MP4, or MOV file.';
+  if (file.size > MAX_FILE_SIZE) return 'Files must be 10 MB or smaller.';
   return '';
 };
 

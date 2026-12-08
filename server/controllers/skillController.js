@@ -13,7 +13,7 @@ exports.listAreas = async (req, res, next) => {
   try {
     let areas = await findAll('skillAreas');
     if (req.query.active !== 'false') areas = areas.filter((a) => a.isActive !== false);
-    if (req.user.role === 'skill_teacher' && !req.query.all) {
+    if (req.user?.role === 'skill_teacher' && !req.query.all) {
       const assigned = req.user.assignedSkillAreas || [];
       areas = areas.filter((a) => assigned.includes(a._id));
     }
@@ -63,7 +63,7 @@ exports.listSubSkills = async (req, res, next) => {
     let subs = await findAll('subSkills');
     if (req.query.skillArea) subs = subs.filter((s) => s.skillArea === req.query.skillArea);
     if (req.query.active !== 'false') subs = subs.filter((s) => s.isActive !== false);
-    if (req.user.role === 'skill_teacher' && !req.query.all) {
+    if (req.user?.role === 'skill_teacher' && !req.query.all) {
       const assigned = req.user.assignedSkillAreas || [];
       subs = subs.filter((s) => assigned.includes(s.skillArea));
     }

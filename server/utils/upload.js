@@ -9,10 +9,12 @@ const {
 
 const ALLOWED_MEDIA_TYPES = [...ALLOWED_IMAGE_TYPES, ...ALLOWED_VIDEO_TYPES];
 const SUBMISSION_ALLOWED_TYPES = [
-  ...ALLOWED_IMAGE_TYPES,
-  ...ALLOWED_VIDEO_TYPES,
-  ...ALLOWED_AUDIO_TYPES,
-  ...ALLOWED_DOC_TYPES,
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+  'video/mp4',
+  'video/quicktime',
 ];
 
 const memoryStorage = multer.memoryStorage();
@@ -39,7 +41,7 @@ const excelFilter = (req, file, cb) => {
 
 const submissionFilter = (req, file, cb) => {
   if (SUBMISSION_ALLOWED_TYPES.includes(file.mimetype)) cb(null, true);
-  else cb(new Error('Unsupported file type. Allowed: Images, PDF, Word, Excel, Audio, Video'), false);
+  else cb(new Error('Unsupported file type. Allowed: JPEG, PNG, WebP, PDF, MP4, MOV'), false);
 };
 
 const mediaFilter = (req, file, cb) => {
@@ -63,7 +65,7 @@ const uploadExcel = () =>
   multer({ storage: memoryStorage, fileFilter: excelFilter, limits: { fileSize: 10 * 1024 * 1024 } });
 
 const uploadSubmission = () =>
-  multer({ storage: memoryStorage, fileFilter: submissionFilter, limits: { fileSize: maxMediaBytes() } });
+  multer({ storage: memoryStorage, fileFilter: submissionFilter, limits: { fileSize: 10 * 1024 * 1024 } });
 
 const uploadGeneral = () =>
   multer({ storage: memoryStorage, fileFilter: docFilter, limits: { fileSize: maxMediaBytes() } });

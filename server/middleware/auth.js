@@ -45,6 +45,38 @@ const authenticate = async (req, res, next) => {
   }
 };
 
+const optionalAuthenticate = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith('Bearer ')) return next();
+  try {
+    const token = authHeader.split(' ')[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (isLocalMode()) {
+      const demoUser = DEMO_USERS.find((u) => u._id === decoded.id);
+      if (demoUser && demoUser.isActive) {
+        req.user = {
+          _id: demoUser._id,
+          name: demoUser.name,
+          email: demoUser.email,
+          role: demoUser.role,
+          assignedClasses: demoUser.assignedClasses || [],
+          assignedSkillAreas: demoUser.assignedSkillAreas || [],
+          assignedSubSkills: demoUser.assignedSubSkills || [],
+        };
+      }
+      return next();
+    }
+    const user = await findById('users', decoded.id);
+    if (user && user.isActive) {
+      const { password, refreshTokens, ...safeUser } = user;
+      req.user = safeUser;
+    }
+  } catch {
+    // Public route: ignore invalid/expired optional token
+  }
+  next();
+};
+
 const authorize = (...roles) => (req, res, next) => {
   if (!roles.includes(req.user.role)) {
     return res.status(403).json({ success: false, message: 'Insufficient permissions' });
@@ -76,4 +108,4 @@ const requireSkillAccess = (req, res, next) => {
   next();
 };
 
-module.exports = { authenticate, authorize, requireClassAccess, requireSkillAccess };
+module.exports = { authenticate, optionalAuthenticate, authorize, requireClassAccess, requireSkillAccess };
