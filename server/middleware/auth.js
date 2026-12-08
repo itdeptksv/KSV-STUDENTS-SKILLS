@@ -78,6 +78,9 @@ const optionalAuthenticate = async (req, res, next) => {
 };
 
 const authorize = (...roles) => (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: 'Authentication required' });
+  }
   if (!roles.includes(req.user.role)) {
     return res.status(403).json({ success: false, message: 'Insufficient permissions' });
   }
@@ -86,6 +89,7 @@ const authorize = (...roles) => (req, res, next) => {
 
 const requireClassAccess = (req, res, next) => {
   const { user } = req;
+  if (!user) return res.status(401).json({ success: false, message: 'Authentication required' });
   if (user.role === 'admin') return next();
   const classId = req.params.classId || req.body.class || req.query.classId;
   if (!classId) return res.status(400).json({ success: false, message: 'Class ID required' });
@@ -98,6 +102,7 @@ const requireClassAccess = (req, res, next) => {
 
 const requireSkillAccess = (req, res, next) => {
   const { user } = req;
+  if (!user) return res.status(401).json({ success: false, message: 'Authentication required' });
   if (user.role === 'admin') return next();
   const skillId = req.params.skillAreaId || req.body.skillArea || req.query.skillArea;
   if (!skillId) return res.status(400).json({ success: false, message: 'Skill Area ID required' });

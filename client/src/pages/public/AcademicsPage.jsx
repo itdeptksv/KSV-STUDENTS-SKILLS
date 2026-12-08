@@ -569,7 +569,8 @@ export default function AcademicsPage() {
                                   type="button"
                                   className="kr-file-btn"
                                   aria-label={`View ${fileName}`}
-                                  disabled={viewingFile === fileName}
+                                  disabled={!url || viewingFile === fileName}
+                                  title={!url ? 'File unavailable (no Storage path)' : undefined}
                                   onClick={() => handleViewFile(file)}
                                 >
                                   {viewingFile === fileName ? 'Opening…' : 'View'}
@@ -578,7 +579,8 @@ export default function AcademicsPage() {
                                   type="button"
                                   className="kr-file-btn"
                                   aria-label={`Download ${fileName}`}
-                                  disabled={downloadingFile === (file.originalName || 'student-work')}
+                                  disabled={!url || downloadingFile === (file.originalName || 'student-work')}
+                                  title={!url ? 'File unavailable (no Storage path)' : undefined}
                                   onClick={() => handleDownloadFile(file)}
                                 >
                                   <Download size={13} /> Download

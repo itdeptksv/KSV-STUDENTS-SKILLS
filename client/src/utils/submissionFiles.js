@@ -11,7 +11,7 @@ export const normalizeSubmissionFiles = (submission) => {
     }];
 
   return files
-    .filter((file) => file && (file.url || file.filePath || file.storagePath || file.photoPath || file.dataUrl || file.id))
+    .filter((file) => file && (file.url || file.filePath || file.storagePath || file.photoPath || file.dataUrl || file.id || file.fileName || file.originalName))
     .map((file) => ({
       ...file,
       filePath: file.filePath || file.storagePath || file.photoPath || submission.filePath || submission.photoPath,
