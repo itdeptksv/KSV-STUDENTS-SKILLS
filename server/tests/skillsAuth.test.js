@@ -126,13 +126,31 @@ describe('Skills API authentication, authorization, and public read', () => {
     assert.equal(res.json.data.length, 2);
   });
 
-  it('allows authenticated admin access to read and create skill areas', async () => {
+  it('allows authenticated admin access to read and create skill areas and sub-skills with active filtering', async () => {
     const token = signToken('admin1');
-    const listRes = await runAppRequest(app, 'GET', '/api/v1/skills/areas?active=false', {
+    const listAllAreas = await runAppRequest(app, 'GET', '/api/v1/skills/areas?active=false', {
       headers: { authorization: `Bearer ${token}` },
     });
-    assert.equal(listRes.status, 200);
-    assert.equal(listRes.json.data.length, 2);
+    assert.equal(listAllAreas.status, 200);
+    assert.equal(listAllAreas.json.data.length, 2);
+
+    const listActiveAreas = await runAppRequest(app, 'GET', '/api/v1/skills/areas?active=true', {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assert.equal(listActiveAreas.status, 200);
+    assert.equal(listActiveAreas.json.data.length, 1);
+
+    const listAllSubs = await runAppRequest(app, 'GET', '/api/v1/skills/sub-skills?active=false', {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assert.equal(listAllSubs.status, 200);
+    assert.equal(listAllSubs.json.data.length, 2);
+
+    const listActiveSubs = await runAppRequest(app, 'GET', '/api/v1/skills/sub-skills?active=true', {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assert.equal(listActiveSubs.status, 200);
+    assert.equal(listActiveSubs.json.data.length, 1);
 
     const createRes = await runAppRequest(app, 'POST', '/api/v1/skills/areas', {
       headers: { authorization: `Bearer ${token}` },
@@ -157,11 +175,17 @@ describe('Skills API authentication, authorization, and public read', () => {
     assert.deepEqual(subsRes.json.data.map((s) => s._id), ['s1']);
   });
 
-  it('returns 401 without token and 403 for non-admin roles on protected operations', async () => {
+  it('returns 401 for missing or invalid token and 403 for non-admin roles on protected operations', async () => {
     const unauthPost = await runAppRequest(app, 'POST', '/api/v1/skills/areas', {
       body: { name: 'Unauthorized' },
     });
     assert.equal(unauthPost.status, 401);
+
+    const invalidTokenPost = await runAppRequest(app, 'POST', '/api/v1/skills/areas', {
+      headers: { authorization: 'Bearer invalid.jwt.token' },
+      body: { name: 'InvalidToken' },
+    });
+    assert.equal(invalidTokenPost.status, 401);
 
     const teacherToken = signToken('teacher1');
     const teacherPost = await runAppRequest(app, 'POST', '/api/v1/skills/areas', {
