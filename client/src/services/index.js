@@ -34,6 +34,7 @@ export const academic = {
   listYears: () => (isLocalMode() ? localAcademic.listYears() : api.get('/academic/years')),
   createYear: (data) => (isLocalMode() ? localAcademic.createYear(data) : api.post('/academic/years', data)),
   updateYear: (id, data) => (isLocalMode() ? localAcademic.updateYear(id, data) : api.put(`/academic/years/${id}`, data)),
+  deleteYear: (id) => (isLocalMode() ? localAcademic.deleteYear(id) : api.delete(`/academic/years/${id}`)),
   setCurrentYear: (id) => (isLocalMode() ? localAcademic.setCurrentYear(id) : api.post(`/academic/years/${id}/set-current`)),
   listTerms: (params) => (isLocalMode() ? localAcademic.listTerms(params) : api.get('/academic/terms', { params })),
   createTerm: (data) => (isLocalMode() ? localAcademic.createTerm(data) : api.post('/academic/terms', data)),

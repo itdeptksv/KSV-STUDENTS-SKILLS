@@ -10,6 +10,7 @@ router.use(authenticate);
 // Academic Years
 router.post('/years', authorize('admin'), ctrl.createYear);
 router.put('/years/:id', authorize('admin'), ctrl.updateYear);
+router.delete('/years/:id', authorize('admin'), ctrl.deleteYear);
 router.post('/years/:id/set-current', authorize('admin'), ctrl.setCurrentYear);
 // Academic Terms
 router.get('/terms', ctrl.listTerms);

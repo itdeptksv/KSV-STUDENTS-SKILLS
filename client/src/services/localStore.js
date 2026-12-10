@@ -2148,9 +2148,40 @@ export const localAcademic = {
     }
     return { data: { success: true, data: years[idx] } };
   },
+  deleteYear: async (id) => {
+    initLocalStore();
+    const years = getStored(STORAGE_KEYS.ACADEMIC_YEARS, SEED_YEARS);
+    const idx = years.findIndex((y) => y._id === id);
+    if (idx === -1) {
+      const err = new Error('Academic year not found');
+      err.response = { status: 404, data: { success: false, message: 'Academic year not found' } };
+      throw err;
+    }
+    if (years[idx].isCurrent === true || years[idx].isCurrent === 'true') {
+      const err = new Error('Cannot delete the current academic year. Set another year as current first.');
+      err.response = { status: 400, data: { success: false, message: err.message } };
+      throw err;
+    }
+    const terms = getStored(STORAGE_KEYS.ACADEMIC_TERMS, SEED_TERMS);
+    const dependent = terms.filter((t) => (t.academicYear?._id || t.academicYear) === id);
+    if (dependent.length) {
+      const err = new Error(`Cannot delete academic year: ${dependent.length} term(s) exist.`);
+      err.response = { status: 400, data: { success: false, message: err.message } };
+      throw err;
+    }
+    years.splice(idx, 1);
+    setStored(STORAGE_KEYS.ACADEMIC_YEARS, years);
+    return { data: { success: true, message: 'Academic year deleted successfully' } };
+  },
   setCurrentYear: async (id) => {
     initLocalStore();
-    const years = getStored(STORAGE_KEYS.ACADEMIC_YEARS, SEED_YEARS).map((y) => ({
+    const stored = getStored(STORAGE_KEYS.ACADEMIC_YEARS, SEED_YEARS);
+    if (!stored.some((y) => y._id === id)) {
+      const err = new Error('Academic year not found');
+      err.response = { status: 404, data: { success: false, message: 'Academic year not found' } };
+      throw err;
+    }
+    const years = stored.map((y) => ({
       ...y,
       isCurrent: y._id === id,
     }));
